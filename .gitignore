@@ -1,0 +1,7 @@
+cache/
+staging/
+__pycache__/
+*.traineddata
+*.pyc
+candidate.json
+.venv/

@@ -84,7 +84,7 @@ window.onkeydown=e=>{
 window.onresize=()=>resize(zoom)
 img.onerror=()=>{$('output').textContent='Scan indisponible';layer.replaceChildren()}
 img.onload=()=>{$('output').textContent=''}
-selected=location.hash.slice(1).split(',').filter(k=>keys.includes(k))
+selected=location.hash.slice(1).split(',').map(k=>k.replace(/^g/,'')).filter(k=>keys.includes(k))
 start=selected[0]
 const initial=new URLSearchParams(location.search).get('daf')==='22b'?'b':'a'
 show(initial,initial==='a'&&start==='b1'?'tb1:1':'g'+start)

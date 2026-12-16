@@ -1,0 +1,7 @@
+pymupdf>=1.26.6,<2
+rapidfuzz>=3.10,<4
+Pillow>=11,<14
+opencv-python-headless>=4.10,<6
+requests>=2.32,<3
+numpy>=2,<3
+playwright>=1.50,<2
