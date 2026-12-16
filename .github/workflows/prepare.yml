@@ -1,0 +1,45 @@
+name: Préparer un daf pour contrôle
+on:
+  workflow_dispatch:
+    inputs:
+      daf:
+        description: 'Traité et page'
+        type: string
+        required: true
+        default: 'Nazir 22'
+permissions:
+  contents: read
+concurrency:
+  group: prepare-shass
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr
+          pip install -r requirements.txt
+          curl -fLsS --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/heb.traineddata -o heb.traineddata
+          echo "dbaa827aea6bc21215638447f17783a1004987c2d0bf5573d111fee397abdae5  heb.traineddata" | sha256sum -c -
+      - uses: actions/cache@v4
+        with:
+          path: cache
+          key: vilna-v1-${{ github.run_id }}
+          restore-keys: vilna-v1-
+      - name: Extraction et contrôle
+        env:
+          DAF: ${{ inputs.daf }}
+          TESSDATA_PREFIX: ${{ github.workspace }}
+        run: python generate.py --recheck -- "$DAF"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: controle
+          path: staging/
+          if-no-files-found: error
