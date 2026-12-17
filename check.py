@@ -29,3 +29,17 @@ for s, p in pages.items():
         for x, y, w, h in i["lines"]:
             assert 0 <= x < x + w <= 1 and 0 <= y < y + h <= 1
 print("46 references checked")
+
+for name in ['clean','local']:
+    edition=json.loads(Path(name+'.json').read_text())
+    zones=[z for p in edition.values() for z in p['items']]
+    assert len(zones)==46
+    assert {(z['id'],z['ref'],z['anchor']) for z in zones}=={(z['id'],z['ref'],z['anchor']) for z in items}
+    for z in zones:
+        assert z['lines']
+        for x,y,w,h in z['lines']:
+            assert 0<=x<x+w<=1 and 0<=y<y+h<=1
+    if name=='clean':
+        for side,p in edition.items():
+            assert Image.open('clean-'+side+'.webp').size==(p['width']*5,p['height']*5)
+    print(name,'OK')

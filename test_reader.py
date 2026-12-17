@@ -24,7 +24,7 @@ def test_reader():
 
             def check(s):
                 p.wait_for_function(
-                    f'document.querySelector("img").src.endsWith("{s}.webp") && document.querySelector("img").naturalWidth===3284'
+                    f'document.querySelector("img").src.endsWith("{s}.webp") && document.querySelector("img").naturalWidth===2760'
                 )
                 assert p.evaluate(
                     """()=>{const i=document.querySelector('img').getBoundingClientRect(),v=document.querySelector('#layer').getBoundingClientRect();return ['x','y','width','height'].every(k=>Math.abs(i[k]-v[k])<0.1)}"""
@@ -52,13 +52,25 @@ def test_reader():
                 p.click("#clear")
                 assert not p.locator(".on").count()
             hit("gb1")
+            assert p.locator('.t.on').count()==1
+            p.click('#more')
+            p.select_option('#edition','vilna')
             p.click("#across")
-            check("a")
+            p.wait_for_function("document.querySelector('img').naturalWidth===3284")
             assert p.locator(".t.on").count() == 1
             hit("tb1:1")
             p.click("#across")
-            check("b")
+            p.wait_for_function("document.querySelector('img').naturalWidth===3284")
             assert p.locator("#gb1.on").count()
+            if os.getenv('HB'):
+                p.click('#more')
+                p.set_input_files('#files',['41.pdf','42.pdf'])
+                p.wait_for_function("document.querySelector('img').naturalWidth===2496")
+                for s in 'ab':
+                    p.click('#'+s)
+                    hit('g'+s+'3')
+                    assert p.locator('.t.on').count()==1
+                    if width==1280: p.screenshot(path='local'+s+'.png')
             print(width, "OK", flush=True)
             p.close()
         browser.close()

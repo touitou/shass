@@ -14,20 +14,27 @@ button:disabled{opacity:.33;cursor:default}
 [aria-pressed=true],#across{background:#23493f;color:white}
 #fit,#more{font-size:13px;font-weight:600}
 #clear svg{width:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linejoin:round}
-#menu{inset:56px max(6px,calc(50vw - 530px)) auto auto;margin:0;border:none;border-radius:12px;box-shadow:0 6px 35px #24312930;width:min(300px,96vw);padding:20px;color:inherit;line-height:1.55;background:#fffef9}
+#menu{inset:56px max(6px,calc(50vw - 530px)) auto auto;margin:0;border:none;border-radius:12px;box-shadow:0 6px 35px #24312930;width:min(330px,96vw);max-height:calc(100dvh - 68px);overflow:auto;padding:20px;color:inherit;line-height:1.55;background:#fffef9}
 #menu a,#menu button,#menu label{display:block;text-decoration:none;font-size:15px;padding:7px 4px}
 span{padding:3px 10px;border-radius:5px;font:18px Georgia}
 .g{--ink:var(--g)}.r{--ink:var(--r)}.t{--ink:var(--t)}.ran{--ink:var(--ran)}.rg{--ink:var(--rg)}
 span{background:color-mix(in srgb,var(--ink) 55%,white)}
 main{overflow:auto;height:calc(100dvh - 55px);overscroll-behavior:contain}
-article{position:relative;margin:14px auto;width:min(100%,1030px);box-shadow:0 4px 18px #46352926}
+article{isolation:isolate;position:relative;margin:14px auto;width:min(100%,1030px);box-shadow:0 4px 18px #46352926}
 img,#layer{display:block;width:100%;height:100%;user-select:none}
-#layer{position:absolute;inset:0}
+#layer{mix-blend-mode:multiply;position:absolute;inset:0}
 g{fill:var(--ink);fill-opacity:0;cursor:pointer;outline:none}
-g.on{fill-opacity:.48}
+g.on{fill-opacity:var(--alpha,.24)}
 g:focus-visible{stroke:#264438;stroke-width:3}
-@media(hover:hover){g:not(.on):hover{fill-opacity:.17}}
+@media(hover:hover){g:not(.on):hover{fill-opacity:.08}}
 #across,output{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);font:17px Georgia;white-space:nowrap;padding:8px 16px;box-shadow:0 3px 16px #2223}
 output{background:white}
 [hidden],output:empty{display:none}
 @media(max-width:600px){nav{gap:0;padding:0 3px}strong{margin:0 6px;font-size:20px}button{min-width:31px}article{margin:0 auto}}
+
+#files{position:absolute;width:1px;height:1px;opacity:0}
+.import{color:#195f49;text-decoration:underline}
+.import:focus-within{outline:2px solid}
+#menu select,#alpha{float:right;max-width:68%;accent-color:#245545;font:inherit}
+#menu small{display:block;color:#626762}
+#menu p{font-size:14px;margin:8px 0}

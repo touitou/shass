@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>נזיר כב · ש״ס</title>
-<link rel="stylesheet" href="reader.css">
+<link rel="stylesheet" href="reader.css?v=3">
 <header>
 <nav aria-label="Étude">
 <strong lang="he">נזיר כב</strong>
@@ -16,15 +16,21 @@
 </header>
 <section popover id="menu">
 <div dir="rtl"><span class="g">גמרא</span> <span class="r">רש״י</span> <span class="t">תוספות</span></div>
+<label>Intensité <input type="range" id="alpha" min="8" max="55" value="24"></label>
+<label>Édition <select id="edition"><option value="clean">Talmud.dev</option><option value="vilna">Vilna 1884</option><option value="local" disabled>HebrewBooks · PDF local</option></select></label>
+<label class="import">Ouvrir mes PDF HebrewBooks<input id="files" type="file" multiple accept="application/pdf"></label>
+<small id="info">Nazir 22a ou 22b · lecture sur cet appareil</small>
 <p>Clique sur la Guemara ou un commentaire. Pour étendre la sélection, maintiens Maj ou active l’option ci-dessous.</p>
 <label><input type="checkbox" id="range"> Passages consécutifs</label>
 <button id="copy">Copier le lien</button>
-<a id="pdf" target="_blank" rel="noopener">PDF original</a>
+<a id="pdf" target="_blank" rel="noopener">PDF Vilna 1884</a>
+<a id="dafyomi" target="_blank" rel="noopener">Voir sur Daf Yomi</a>
+<a id="source" target="_blank" rel="noopener">Source · talmud.dev</a>
 <a href="https://archive.org/details/Talmud_Bavli_Vilna_images" target="_blank" rel="noopener">Vilna · Romm, 1884</a>
 <a id="sefaria" target="_blank" rel="noopener">Liens de Sefaria</a>
 </section>
 <main><article><img alt="נזיר כב" draggable="false"><svg id="layer" xmlns="http://www.w3.org/2000/svg" aria-label="Passages"></svg></article></main>
 <button hidden id="across"></button>
 <output role="status"></output>
-<script type="module" src="reader.js"></script>
+<script type="module" src="reader.js?v=3"></script>
 </html>
