@@ -1,4 +1,8 @@
-# ש״ס · Nazir 22
+# ש״ס
+
+[קידושין יח ע״ב](https://touitou.github.io/shass/?daf=Kiddushin.18b) · 10 segments, 20 Rachi et 4 Tosfot. Capture de talmud.dev et références contrôlées sur Sefaria. Le mot de rappel מי reste hors sélection. Test avec `python test_kiddushin.py`.
+
+## Nazir 22
 
 [עמוד א](https://touitou.github.io/shass/?daf=22a#a3) · [עמוד ב](https://touitou.github.io/shass/?daf=22b#b4)
 
@@ -44,4 +48,4 @@ Nazir 22 renvoie son URL directement. L’option --recheck régénère une propo
 
 Pour une autre page, par exemple `python generate.py בבא קמא כג`, le catalogue choisit un volume. Le moteur compare les deux faces avec l’index OCR du volume, conservé en cache. Il utilise HTTP Range pour récupérer la table PDF et les objets utiles. Pour Nazir 22, les plages totalisent 1 735 761 octets hors index et textes. Un serveur sans réponse 206, une structure PDF incompatible ou une recherche ambiguë interrompt la génération. La recherche suppose que les deux faces se suivent dans le volume.
 
-Les propositions non validées vont dans staging avec le PDF et un fichier review.json. Berakhot 2a a donné cinq propositions de Guemara après filtrage spatial et aucun commentaire publiable automatiquement. Les autres volumes ne sont pas tous testés. Les commentaires qui chevauchent plusieurs segments demandent encore une vérification. Le lecteur public est limité à Nazir 22. Les archives, calendriers, nouvelles publications autonomes et tâches planifiées restent à développer après validation de la détection générale.
+Les propositions non validées vont dans staging avec le PDF et un fichier review.json. Berakhot 2a a donné cinq propositions de Guemara après filtrage spatial et aucun commentaire publiable automatiquement. Les autres volumes ne sont pas tous testés. Les commentaires qui chevauchent plusieurs segments demandent encore une vérification. Le lecteur public est limité à Nazir 22 et Kiddushin 18b. Les archives, calendriers, nouvelles publications autonomes et tâches planifiées restent à développer après validation de la détection générale.

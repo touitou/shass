@@ -1,9 +1,18 @@
 const $=s=>document.querySelector(s), main=$('main'), paper=$('article'), layer=$('#layer'), img=$('img')
 const ns=layer.namespaceURI
 const getMap=name=>fetch(name+'.json').then(r=>r.json())
-const [clean,vilna,local]=await Promise.all(['clean','nazir22','local'].map(getMap))
+const query=new URLSearchParams(location.search)
+const kiddushin=query.get('daf')==='Kiddushin.18b'
+if(kiddushin){
+ $('strong').textContent='קידושין יח ע״ב'
+ $('.pair').style.display='none'
+ $('#other').href='?daf=22a'
+ $('#other').textContent='נזיר כב'
+ for(const el of [$('#edition').parentNode,$('.import'),$('#info'),$('#pdf'),$('#dafyomi'),$('a[href*="archive.org"]')])el.style.display='none'
+}
+const [clean,vilna,local]=kiddushin?[await getMap('kiddushin18')]:await Promise.all(['clean','nazir22','local'].map(getMap))
 const pages=clean, sources={clean,vilna,local}, files={}
-let mode=new URLSearchParams(location.search).get('edition')==='vilna'?'vilna':'clean'
+let mode=!kiddushin&&query.get('edition')==='vilna'?'vilna':'clean'
 const current=s=>mode==='local'&&!files[s]?'vilna':mode
 $('#edition').value=mode
 try{$('#alpha').value=localStorage.getItem('shass-opacity')||24}catch{}
@@ -53,7 +62,7 @@ function paint(){
  $('#across').hidden=!cross
  $('#across').textContent=side==='a'?'גמרא · כב ע״ב ←':'תוספות · כב ע״א →'
  const url=new URL(location.href)
- url.search='?daf=22'+side
+ url.search=kiddushin?'?daf=Kiddushin.18b':'?daf=22'+side
  if(mode!=='clean')url.searchParams.set('edition','vilna')
  url.hash=selected.join(',')
  history.replaceState(null,'',url)
@@ -79,12 +88,12 @@ function show(s,focus){
  paper.style.aspectRatio=width+'/'+height
  layer.setAttribute('viewBox',[0,0,width,height].join(' '))
  layer.replaceChildren()
- img.src=edition==='local'?files[s]:(edition==='clean'?'clean-':'')+s+'.webp'
+ img.src=kiddushin?"kiddushin18b.webp":edition==='local'?files[s]:(edition==='clean'?'clean-':'')+s+'.webp'
  $('#dafyomi').href='https://www.daf-yomi.com/DafYomi_Page.aspx?vt=1&id='+(s==='a'?2265:2266)
- $('#source').href='https://talmud.dev/?tractate=Nazir&page=22'+s+'&lang=fr#daf'
- img.alt=document.title='נזיר כב ע״'+(s==='a'?'א':'ב')
+ $('#source').href='https://talmud.dev/?tractate='+(kiddushin?'Kiddushin&page=18b':'Nazir&page=22'+s)+'&lang=fr#daf'
+ img.alt=document.title=kiddushin?'קידושין יח ע״ב':'נזיר כב ע״'+(s==='a'?'א':'ב')
  $('#pdf').href=s+'.pdf'
- $('#sefaria').href='https://www.sefaria.org/Nazir.22'+s
+ $('#sefaria').href='https://www.sefaria.org/'+(kiddushin?'Kiddushin.18b':'Nazir.22'+s)
  for(const id of 'ab')$('#'+id).setAttribute('aria-pressed',id===s)
  for(const {id,anchor,lines,ref} of items){
   const g=document.createElementNS(ns,'g')
@@ -115,7 +124,7 @@ $('#plus').onclick=()=>resize(zoom*1.25)
 $('#minus').onclick=()=>resize(zoom/1.25)
 $('#fit').onclick=()=>resize(1)
 $('#clear').onclick=()=>select(null,false)
-for(const id of 'ab')$('#'+id).onclick=()=>{if(id!==side){selected=[];start=null;show(id)}}
+for(const id of 'ab')$('#'+id).onclick=()=>{if(pages[id]&&id!==side){selected=[];start=null;show(id)}}
 $('#across').onclick=()=>side==='a'?show('b','gb1'):show('a','tb1:1')
 $('#copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(location.href);$('#copy').textContent=mode==='local'?'Lien Vilna copié':'Lien copié'}
@@ -132,6 +141,6 @@ img.onerror=()=>{$('output').textContent='Scan indisponible';layer.replaceChildr
 img.onload=()=>{$('output').textContent=''}
 selected=location.hash.slice(1).split(',').map(k=>k.replace(/^g/,'')).filter(k=>keys.includes(k))
 start=selected[0]
-const initial=new URLSearchParams(location.search).get('daf')==='22b'?'b':'a'
+const initial=kiddushin||query.get('daf')==='22b'?'b':'a'
 const reopen=initial==='a'&&start==='b1'
 show(reopen&&mode==='clean'?'b':initial,reopen&&mode!=='clean'?'tb1:1':'g'+start)
