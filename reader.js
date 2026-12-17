@@ -2,17 +2,35 @@ const $=s=>document.querySelector(s), main=$('main'), paper=$('article'), layer=
 const ns=layer.namespaceURI
 const getMap=name=>fetch(name+'.json').then(r=>r.json())
 const query=new URLSearchParams(location.search)
-const kiddushin=query.get('daf')==='Kiddushin.18b'
-if(kiddushin){
- $('strong').textContent='קידושין יח ע״ב'
- $('.pair').style.display='none'
- $('#other').href='?daf=22a'
- $('#other').textContent='נזיר כב'
+const titles={'Nazir.22':'נזיר כב','Kiddushin.18':'קידושין יח','Kiddushin.19':'קידושין יט','Arakhin.30':'ערכין ל'}
+const requested=query.get('daf')||'22a'
+const prefix=requested.slice(0,-1)
+const key=Object.hasOwn(titles,prefix)?prefix:'Nazir.22'
+const [book,daf]=key.split('.')
+const standard=key==='Nazir.22'
+const stem=book.toLowerCase()+daf
+const [clean,vilna,local]=standard?await Promise.all(['clean','nazir22','local'].map(getMap)):[await getMap(stem)]
+const pages=clean, sources={clean,vilna,local}, files={}
+const initial=pages[requested.at(-1)]?requested.at(-1):Object.keys(pages)[0]
+const single=Object.keys(pages).length===1
+$('strong').textContent=titles[key]+(single?' ע״'+(initial==='a'?'א':'ב'):'')
+if(single)$('.pair').style.display='none'
+if(!standard){
  for(const el of [$('#edition').parentNode,$('.import'),$('#info'),$('#pdf'),$('#dafyomi'),$('a[href*="archive.org"]')])el.style.display='none'
 }
-const [clean,vilna,local]=kiddushin?[await getMap('kiddushin18')]:await Promise.all(['clean','nazir22','local'].map(getMap))
-const pages=clean, sources={clean,vilna,local}, files={}
-let mode=!kiddushin&&query.get('edition')==='vilna'?'vilna':'clean'
+const nav=$('#other')
+for(const [id,part] of [['Nazir.22','a'],['Nazir.22','b'],['Arakhin.30','a'],['Arakhin.30','b'],['Kiddushin.19','a'],['Kiddushin.18','b']]){
+ if(id===key)continue
+ const link=document.createElement('a')
+ link.dir='rtl'
+ link.href='?daf='+(id==='Nazir.22'?'22':id)+part
+ link.textContent=titles[id]+' ע״'+(part==='a'?'א':'ב')
+ nav.before(link)
+}
+const first=nav.parentNode.querySelector('a')
+nav.remove()
+first.id='other'
+let mode=standard&&query.get('edition')==='vilna'?'vilna':'clean'
 const current=s=>mode==='local'&&!files[s]?'vilna':mode
 $('#edition').value=mode
 try{$('#alpha').value=localStorage.getItem('shass-opacity')||24}catch{}
@@ -62,7 +80,7 @@ function paint(){
  $('#across').hidden=!cross
  $('#across').textContent=side==='a'?'גמרא · כב ע״ב ←':'תוספות · כב ע״א →'
  const url=new URL(location.href)
- url.search=kiddushin?'?daf=Kiddushin.18b':'?daf=22'+side
+ url.search='?daf='+(standard?'22':key)+side
  if(mode!=='clean')url.searchParams.set('edition','vilna')
  url.hash=selected.join(',')
  history.replaceState(null,'',url)
@@ -88,12 +106,12 @@ function show(s,focus){
  paper.style.aspectRatio=width+'/'+height
  layer.setAttribute('viewBox',[0,0,width,height].join(' '))
  layer.replaceChildren()
- img.src=kiddushin?"kiddushin18b.webp":edition==='local'?files[s]:(edition==='clean'?'clean-':'')+s+'.webp'
+ img.src=!standard?stem+s+".webp":edition==='local'?files[s]:(edition==='clean'?'clean-':'')+s+'.webp'
  $('#dafyomi').href='https://www.daf-yomi.com/DafYomi_Page.aspx?vt=1&id='+(s==='a'?2265:2266)
- $('#source').href='https://talmud.dev/?tractate='+(kiddushin?'Kiddushin&page=18b':'Nazir&page=22'+s)+'&lang=fr#daf'
- img.alt=document.title=kiddushin?'קידושין יח ע״ב':'נזיר כב ע״'+(s==='a'?'א':'ב')
+ $('#source').href='https://talmud.dev/?tractate='+book+'&page='+daf+s+'&lang=fr#daf'
+ img.alt=document.title=titles[key]+' ע״'+(s==='a'?'א':'ב')
  $('#pdf').href=s+'.pdf'
- $('#sefaria').href='https://www.sefaria.org/'+(kiddushin?'Kiddushin.18b':'Nazir.22'+s)
+ $('#sefaria').href='https://www.sefaria.org/'+key+s
  for(const id of 'ab')$('#'+id).setAttribute('aria-pressed',id===s)
  for(const {id,anchor,lines,ref} of items){
   const g=document.createElementNS(ns,'g')
@@ -141,6 +159,6 @@ img.onerror=()=>{$('output').textContent='Scan indisponible';layer.replaceChildr
 img.onload=()=>{$('output').textContent=''}
 selected=location.hash.slice(1).split(',').map(k=>k.replace(/^g/,'')).filter(k=>keys.includes(k))
 start=selected[0]
-const initial=kiddushin||query.get('daf')==='22b'?'b':'a'
-const reopen=initial==='a'&&start==='b1'
+
+const reopen=standard&&initial==='a'&&start==='b1'
 show(reopen&&mode==='clean'?'b':initial,reopen&&mode!=='clean'?'tb1:1':'g'+start)

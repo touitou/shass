@@ -1,0 +1,29 @@
+import os
+from playwright.sync_api import sync_playwright
+
+def test_daily():
+    with sync_playwright() as pw:
+        b=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--no-sandbox'])
+        for width in [1280,390,820]:
+            p=b.new_page(viewport={'width':width,'height':860},has_touch=width<1000)
+            p.set_default_timeout(6500)
+            for name,num in [('Arakhin.30a',50),('Arakhin.30b',50),('Kiddushin.19a',40),('Kiddushin.18b',34),('22a',15),('22b',31)]:
+                p.goto(os.getenv('SITE','http://localhost:8080/')+'?daf='+name)
+                p.wait_for_function('document.querySelector("img").naturalWidth===2760')
+                assert p.locator('g').count()==num
+                assert p.evaluate("""()=>[...document.querySelectorAll('g')].every(g=>{
+                  g.firstElementChild.dispatchEvent(new MouseEvent('click',{bubbles:true}))
+                  return [...document.querySelectorAll('g')].every(t=>t.classList.contains('on')===(g.dataset.key===t.dataset.key))
+                })""")
+                p.click('#clear')
+                t=p.locator('g.t rect').first
+                t.tap() if width<1000 else t.click()
+                assert p.locator('.g.on').count()==1
+                if width==1280:p.screenshot(path='/tmp/'+name+'.png')
+                p.click('#plus')
+                p.locator('g.r rect').first.click()
+                assert p.locator('.g.on').count()==1
+                print(width,name,p.url,flush=True)
+            p.close()
+        b.close()
+if __name__=='__main__':test_daily()
