@@ -104,6 +104,18 @@ function compareText(d,alt,ref){
   const other=alt?.perek?.trim().split(/\s+/)
   if(other?.length===first.length && alt.perekNum===title.words[first.length+1]?.t)first.forEach((w,i)=>w.t=other[i])
  }
+ // Kiddushin 42b: readings checked against Daf and Sefaria Hebrew texts.
+ if(ref==='Kiddushin.42b'){
+  const readings={
+   gemara:{'יקיה':'נקנה'},
+   rashi:{'לעילקא':'לעיל','תונורא':'תונו','עבידאא:':'עביד:'},
+   tosafot:{'ושםהא)':'ושם)'}
+  }
+  for(const line of d.lines)for(const word of line.words){
+   const corrected=readings[line.kind]?.[word.t]
+   if(typeof corrected==='string')word.t=corrected
+  }
+ }
  if(ref==='Kiddushin.19b'){
   const g=d.lines.filter(l=>l.kind==='gemara').flatMap(l=>l.words)
   const i=g.findIndex((w,i)=>w.t==='בפיי'&&g[i+1]?.t==='שיים')
