@@ -21,7 +21,10 @@ footer{font-size:12px;gap:15px}output{display:block;text-align:center;padding:4p
 @media(max-width:600px){nav,section{gap:4px;padding:5px 2px}strong{font-size:10px;margin:0}button,select{padding:0 6px}nav a{margin:0;font-size:12px}main{padding:4px}section span{padding:2px 5px}}
 #cycles{display:flex;justify-content:center;gap:18px;padding:5px;font-weight:600;font-size:13px}
 #cycles a{text-underline-offset:3px}#audit{font-size:12px;color:#81521e;text-align:center;padding:2px}
-text.uncertain{fill:#a2390a;text-decoration:underline}
+#verifyLabel{display:inline-flex;align-items:center;gap:5px;min-height:32px;cursor:pointer}
+#verify{accent-color:#153c34;width:16px;height:16px;margin:0}
+body:not(.verifying) #audit{display:none}
+.verifying text.uncertain{fill:#a2390a;text-decoration:underline}
 </style>
 <header><nav><strong>● GREEN</strong>
 <button id="prev" aria-label="Amoud précédent">‹</button>
@@ -29,7 +32,8 @@ text.uncertain{fill:#a2390a;text-decoration:underline}
 <button id="next" aria-label="Amoud suivant">›</button><a href="../">Blue ↗</a></nav>
 <div id="cycles"><a id="daily" href="https://www.sefaria.org/daf-yomi">Daf Yomi</a><a id="ora" href="https://www.oraysa.org/en/progress-calendar">Oraysa</a><a id="weekly" href="https://www.dafaweek.org/">Daf A Week</a></div>
 <section><span class="gemara">גמרא</span><span id="inner" class="rashi"></span><span id="outer" class="tosafot"></span>
-<button id="minus" aria-label="Réduire">−</button><button id="fit" title="Ajuster">100%</button><button id="plus" aria-label="Agrandir">+</button><button id="clear">Effacer</button></section>
+<button id="minus" aria-label="Réduire">−</button><button id="fit" title="Ajuster">100%</button><button id="plus" aria-label="Agrandir">+</button><button id="clear">Effacer</button>
+<label id="verifyLabel"><input id="verify" type="checkbox" autocomplete="off" aria-controls="sheet audit">Mode vérification</label></section>
 <output id="status" aria-live="polite"></output><div id="audit"></div></header>
 <main><div id="sheet" lang="he"></div>
 <footer><a id="parallel">Daf · texte parallèle</a><a href="https://github.com/davidross01/gemara-daf-data">Gemara Blocks · données Vilna</a><a href="https://github.com/danilevy9-coder/Daf">Daf · polices Mekorot</a><a id="source">Sefaria</a></footer></main>
@@ -273,6 +277,8 @@ $('next').onclick=()=>{leaf.selectedIndex++;go()}
 $('fit').onclick=()=>resize(1)
 $('plus').onclick=()=>resize(zoom+.2)
 $('minus').onclick=()=>resize(zoom-.2)
+$('verify').checked=false
+$('verify').onchange=()=>document.body.classList.toggle('verifying',$('verify').checked)
 $('clear').onclick=()=>select(null)
 sheet.onclick=e=>select(e.target.closest('[data-seg]')?.dataset.seg??null)
 document.onkeydown=e=>{
