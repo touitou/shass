@@ -121,8 +121,9 @@ function render(d){
    }else last=null
    if(w.mark && d.marks?.some(m=>Math.abs(m.x0-w.x0)<.25 && Math.abs(m.y-l.y)<5))continue
    const height=comment?body*size/l.size:size
-   // Keep the original word widths and hit areas while centering the shorter glyphs.
-   const scale=comment && ['Rashi','Tosafot'].includes(names[k]) ? .92 : 1
+   // Keep the original word widths and hit areas while centering the glyphs.
+   const bodyScale=comment && ['Rashi','Tosafot'].includes(names[k]) ? .92 : 1
+   const scale=bodyScale*(comment && w.dh && !w.mark ? 1.10 : 1)
    const baseline=l.y-(w.up||0)-height*(1-scale)*.34
    printWord(ink,w,baseline,height*scale,comment&&!w.dh?'script':'',k==='header'||w.dh)
   }
