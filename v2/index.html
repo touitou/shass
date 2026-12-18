@@ -25,18 +25,24 @@ footer{font-size:12px;gap:15px}output{display:block;text-align:center;padding:4p
 #verify{accent-color:#153c34;width:16px;height:16px;margin:0}
 body:not(.verifying) #audit{display:none}
 .verifying text.uncertain{fill:#a2390a;text-decoration:underline}
+#coverage{font-size:12px;text-align:center;color:#795019;padding:3px}
+#coverage button{height:24px}details{margin:10px auto;max-width:900px;background:white;padding:10px}summary{cursor:pointer}
+#credits{display:grid;gap:6px}#extraText{font:20px/1.5 Vilna,serif}
 </style>
 <header><nav><strong>● GREEN</strong>
 <button id="prev" aria-label="Amoud précédent">‹</button>
 <select id="book" dir="rtl" aria-label="Massékhet"></select><select id="leaf" aria-label="Amoud"></select>
 <button id="next" aria-label="Amoud suivant">›</button><a href="../">Blue ↗</a></nav>
 <div id="cycles"><a id="daily" href="https://www.sefaria.org/daf-yomi">Daf Yomi</a><a id="ora" href="https://www.oraysa.org/en/progress-calendar">Oraysa</a><a id="weekly" href="https://www.dafaweek.org/">Daf A Week</a></div>
-<section><span class="gemara">גמרא</span><span id="inner" class="rashi"></span><span id="outer" class="tosafot"></span>
+<section><span class="gemara" id="gemLabel">גמרא</span><span id="inner" class="rashi"></span><span id="outer" class="tosafot"></span>
 <button id="minus" aria-label="Réduire">−</button><button id="fit" title="Ajuster">100%</button><button id="plus" aria-label="Agrandir">+</button><button id="clear">Effacer</button>
 <label id="verifyLabel"><input id="verify" type="checkbox" autocomplete="off" aria-controls="sheet audit">Mode vérification</label></section>
-<output id="status" aria-live="polite"></output><div id="audit"></div></header>
+<output id="status" aria-live="polite"></output><div id="coverage" hidden></div><div id="audit"></div></header>
 <main><div id="sheet" lang="he"></div>
-<footer><a id="parallel">Daf · texte parallèle</a><a href="https://github.com/davidross01/gemara-daf-data">Gemara Blocks · données Vilna</a><a href="https://github.com/danilevy9-coder/Daf">Daf · polices Mekorot</a><a id="source">Sefaria</a></footer></main>
+<details id="extra" hidden><summary id="extraCount"></summary><div id="extraText"></div></details>
+<details id="sources"><summary>Texte hébreu · Sefaria</summary>
+<p>Texte sans voyelles, réparti selon les positions de Gemara Blocks. Les titres et les renvois sont distincts du texte de Sefaria. Les zones sans référence, dont certains mots de rappel et suites de commentaires, sont laissées vides.</p><div id="credits"></div></details>
+<footer><a id="parallel">Daf · texte parallèle</a><a href="https://github.com/davidross01/gemara-daf-data">Gemara Blocks · positions</a><a href="https://github.com/danilevy9-coder/Daf">Daf · polices Mekorot</a><a id="source">Sefaria</a></footer></main>
 <script>
 const catalog=[["Arakhin","ערכין",65],["Avodah Zarah","עבודה זרה",150],["Bava Batra","בבא בתרא",350],["Bava Kamma","בבא קמא",236],["Bava Metzia","בבא מציעא",235],["Beitzah","ביצה",78],["Bekhorot","בכורות",119],["Berakhot","ברכות",125],["Chagigah","חגיגה",51],["Chullin","חולין",281],["Eruvin","עירובין",207],["Gittin","גיטין",178],["Horayot","הוריות",25],["Keritot","כריתות",54],["Ketubot","כתובות",222],["Kiddushin","קידושין",162],["Makkot","מכות",46],["Megillah","מגילה",61],["Meilah","מעילה",41],["Menachot","מנחות",217],["Moed Katan","מועד קטן",55],["Nazir","נזיר",130],["Nedarim","נדרים",180],["Niddah","נידה",143],["Pesachim","פסחים",240],["Rosh Hashanah","ראש השנה",67],["Sanhedrin","סנהדרין",224],["Shabbat","שבת",312],["Shevuot","שבועות",96],["Sotah","סוטה",96],["Sukkah","סוכה",110],["Taanit","תענית",59],["Temurah","תמורה",65],["Yevamot","יבמות",242],["Yoma","יומא",173],["Zevachim","זבחים",238]]
 const $=id=>document.getElementById(id),book=$('book'),leaf=$('leaf'),sheet=$('sheet'),msg=$('status'),main=document.querySelector('main')
@@ -44,7 +50,7 @@ const rev='847dfe4227bb6a4a347d307fa8fc57e4fb3cb9bd'
 const roots=['https://raw.githubusercontent.com/davidross01/gemara-daf-data/'+rev+'/','https://cdn.jsdelivr.net/gh/davidross01/gemara-daf-data@'+rev+'/']
 const labels={Rashi:'רש״י',Tosafot:'תוספות',Ran:'ר״ן',Rashbam:'רשב״ם',Gemara:'גמרא'}
 let zoom=1,request=0,selected=null
-const hint='Clique sur la Guemara ou un commentaire pour voir les passages liés.'
+const hint='Sefaria · Clique sur un passage pour voir ses commentaires.'
 new ResizeObserver(([e])=>document.body.style.setProperty('--head',e.target.offsetHeight+'px')).observe(document.querySelector('header'))
 for(const [id,name] of catalog)book.add(new Option(name,id))
 function pages(){
@@ -108,29 +114,10 @@ function compareText(d,alt,ref){
   const other=alt?.perek?.trim().split(/\s+/)
   if(other?.length===first.length && alt.perekNum===title.words[first.length+1]?.t)first.forEach((w,i)=>w.t=other[i])
  }
- // Kiddushin 42b: readings checked against Daf and Sefaria Hebrew texts.
- if(ref==='Kiddushin.42b'){
-  const readings={
-   gemara:{'יקיה':'נקנה'},
-   rashi:{'לעילקא':'לעיל','תונורא':'תונו','עבידאא:':'עביד:'},
-   tosafot:{'ושםהא)':'ושם)'}
-  }
-  for(const line of d.lines)for(const word of line.words){
-   const corrected=readings[line.kind]?.[word.t]
-   if(typeof corrected==='string')word.t=corrected
-  }
- }
- if(ref==='Kiddushin.19b'){
-  const g=d.lines.filter(l=>l.kind==='gemara').flatMap(l=>l.words)
-  const i=g.findIndex((w,i)=>w.t==='בפיי'&&g[i+1]?.t==='שיים')
-  if(i>=0){g[i].t='בפני';g[i+1].t='שנים'}
-  for(const l of d.lines)if(l.kind==='tosafot')
-   for(const w of l.words)if(w.t==='שאמרסא')w.t='שאמר'
- }
- if(!alt?.lines)return 'Transcription non vérifiée · consulter Sefaria'
+ if(!alt?.lines)return 'Comparaison avec Daf indisponible · ouvrir Sefaria'
  let count=0,missing=false
  for(const [kind,k] of [['gemara','g'],['rashi','r'],['tosafot','t']]){
-  const words=d.lines.filter(l=>l.kind===kind).flatMap(l=>l.words).filter(w=>!w.mark&&letters(w.t))
+  const words=d.lines.filter(l=>l.kind===kind).flatMap(l=>l.words.slice().sort((a,b)=>b.x1-a.x1)).filter(w=>!w.mark&&letters(w.t))
   if(!words.length)continue
   const other=alt.lines.filter(l=>l.k===k).flatMap(l=>l.r.flatMap(r=>r[1].split(/\s+/))).map(letters).filter(Boolean)
   if(!other.length){missing=true;continue}
@@ -150,16 +137,154 @@ function compareText(d,alt,ref){
    w.uncertain=true;count++
   }
  }
- return (count?'Écarts soulignés en orange · ':'')+(missing?'Comparaison partielle · ':'')+'Transcription à vérifier sur Sefaria'
+ return (count?'Écarts soulignés en orange · ':'')+(missing?'Comparaison partielle · ':'')+'Sefaria · comparaison avec Daf'
 }
-async function parallel(name,page){
+async function parallel(name,page,signal){
  const path=name.toLowerCase().replaceAll(' ','')+'/'+page+'.json'
  const root='https://raw.githubusercontent.com/danilevy9-coder/Daf/4056cbd0a0f3990c55f140a6503235bcce2326f8/public/data/'
  $('parallel').href=root+path
  try{
-  const res=await fetch(root+path,{signal:AbortSignal.timeout(12000)})
+  const res=await fetch(root+path,{signal:AbortSignal.any([signal,AbortSignal.timeout(9000)])})
   if(res.ok){const alt=await res.json();if(alt.page===page)return alt}
  }catch{}
+}
+// Only headers and separate reference marks come from the printed layout.
+// A Sefaria entry owns all the words in its (column, segment, subsegment).
+const editions={gemara:'Gemara',rashi:'Rashi',tosafot:'Tosafot'}
+const plainEdition='hebrew|William Davidson Edition - Aramaic'
+async function fetchText(name,ref,signal){
+ const path=(name==='Gemara'?'':name+' on ')+ref
+ const key=path.replaceAll(' ','_')
+ for(const version of name==='Gemara'?[plainEdition,'hebrew']:['hebrew']){
+  try{
+   const url='https://www.sefaria.org/api/v3/texts/'+encodeURIComponent(key)+'?version='+encodeURIComponent(version)
+   const res=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(16000)])})
+   if(!res.ok)continue
+   const data=await res.json()
+   const v=data.versions?.find(v=>v.language==='he'&&Array.isArray(v.text)&&v.text.length)
+   if(v&&data.ref===path.replace(/\.(\d+[ab])$/,' $1'))return {...v,url:'https://www.sefaria.org/'+key}
+  }catch{if(signal.aborted)break}
+ }
+ return null
+}
+function tokens(raw){
+ if(typeof raw!=='string')return []
+ const plain=raw.replace(/<sup\b[^>]*>[\s\S]*?<\/sup>\s*<i\b[^>]*footnote[^>]*>[\s\S]*?<\/i>/gi,'')
+  .replace(/<br\s*\/?>/gi,' ').replace(/<[^>]*>/g,'')
+  .replace(/&nbsp;|&#160;/g,' ').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,'&')
+  .normalize('NFD').replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u200e\u200f]/g,'')
+ return plain.split(/\s+/).filter(t=>t&&/[\u05d0-\u05ea0-9]/.test(t))
+}
+const unit=t=>[...t].reduce((n,c)=>n+('וי׳״.:,()[]\'"'.includes(c)?.49:1),0)
+function widths(ws){
+ const a=[0]
+ for(const w of ws)a.push(a.at(-1)+unit(w)+.56)
+ return a
+}
+// Choose whole-word breaks close to the source line capacities. No token
+// can be dropped or copied twice when a printed abbreviation expands.
+function distribute(rows,words){
+ const a=widths(words),n=words.length
+ const caps=rows.map(r=>(r.right-r.left)/r.size)
+ const total=caps.reduce((a,b)=>a+b,0)
+ let goal=0,start=0
+ for(const [i,r] of rows.entries()){
+  goal+=caps[i]/total*a[n]
+  let end=start
+  while(end<n&&a[end+1]<=goal)end++
+  if(end<n&&goal-a[end]>a[end+1]-goal)end++
+  if(n>=rows.length)end=Math.max(start+1,Math.min(end,n-(rows.length-i-1)))
+  if(i===rows.length-1)end=n
+  if(start===end)continue
+  const span=r.right-r.left
+  const scale=span/(a[end]-a[start]-.56)
+  for(let j=start;j<end;j++){
+   const x1=r.right-(a[j]-a[start])*scale
+   const x0=j===end-1?r.left:x1-unit(words[j])*scale
+   r.line.words.push({t:words[j],x0,x1,z:r.size,seg:r.seg,sub:r.sub,dh:r.dh,source:'sefaria'})
+  }
+  start=end
+ }
+}
+function compose(d,texts,names){
+ const sources=document.createDocumentFragment(),extra=document.createDocumentFragment()
+ let placed=0,unplaced=0,unindexed=0
+ const failed=[]
+ for(const kind of Object.keys(editions)){
+  const lines=d.lines.filter(l=>l.kind===kind)
+  if(!lines.length)continue
+  const groups=new Map(),v=texts[kind],name=names[kind]
+  for(const line of lines){
+   const slots=line.words
+   line.words=[]
+   let last
+   for(const w of slots.slice().sort((a,b)=>b.x1-a.x1)){
+    if(w.mark||w.up||!(w.x1>w.x0)){last=null;continue}
+    if(!Number.isInteger(w.seg)||w.seg<0){unindexed++;last=null;continue}
+    const seg=w.seg,sub=w.sub||0,id=seg+'.'+sub
+    const size=w.z||line.size,dh=!!w.dh
+    if(!groups.has(id))groups.set(id,[])
+    if(last&&last.id===id&&last.dh===dh&&last.size===size&&last.left-w.x1<size*.85){
+     last.left=Math.min(w.x0,last.left)
+    }else{
+     last={id,line,seg,sub,size,dh,right:w.x1,left:w.x0}
+     groups.get(id).push(last)
+    }
+   }
+  }
+  if(!v){if(groups.size)failed.push(name);continue}
+  const link=document.createElement('a')
+  link.href=v.url
+  link.textContent=name+' · '+v.versionTitle+' · '+(v.license||'Sefaria')
+  sources.append(link)
+  v.text.forEach((part,seg)=>{
+   const entries=Array.isArray(part)?part:[part]
+   entries.forEach((raw,sub)=>{
+    const ws=tokens(raw)
+    if(!ws.length)return
+    const id=seg+'.'+sub,rows=groups.get(id)
+    if(rows?.length){
+     distribute(rows,ws)
+     groups.delete(id)
+     placed++
+    }else{
+     const p=document.createElement('p')
+     p.dir='rtl';p.lang='he'
+     p.textContent=(labels[name]||name)+' '+(seg+1)+(kind==='gemara'?'':'.'+(sub+1))+' · '+ws.join(' ')
+     extra.append(p);unplaced++
+    }
+   })
+  })
+  unindexed+=groups.size
+ }
+ $('credits').replaceChildren(sources)
+ $('extraText').replaceChildren(extra)
+ $('extra').hidden=!unplaced
+ $('extraCount').textContent=unplaced+(unplaced===1?' passage Sefaria hors mise en page':' passages Sefaria hors mise en page')
+ const notes=[]
+ if(failed.length)notes.push('Sefaria indisponible pour '+failed.join(', '))
+ if(unplaced)notes.push(unplaced+(unplaced===1?' passage sous le daf':' passages sous le daf'))
+ if(unindexed)notes.push('Certaines zones du scan sont sans correspondance')
+ $('coverage').textContent=notes.join(' · ')
+ $('coverage').hidden=!notes.length
+ if(notes.length){
+  const retry=document.createElement('button')
+  retry.textContent=failed.length?'Réessayer':unplaced?'Voir':'Détails'
+  retry.onclick=failed.length?load:()=>{const panel=$(unplaced?'extra':'sources');panel.open=true;panel.scrollIntoView({block:'center'})}
+  $('coverage').append(' ',retry)
+ }
+ return placed
+}
+let activeLoad
+async function geometry(name,page,signal){
+ for(const base of roots){
+  try{
+   const res=await fetch(base+encodeURIComponent(name)+'/'+page+'.json',{signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])})
+   if(!res.ok)continue
+   const data=await res.json()
+   if(data.ref===name+'.'+page&&data.daf?.lines)return data.daf
+  }catch{if(signal.aborted)return}
+ }
 }
 function render(d){
  const b=d.box,root=document.createDocumentFragment()
@@ -168,8 +293,9 @@ function render(d){
  for(const [id,k] of [['inner','rashi'],['outer','tosafot']]){
   $(id).textContent=labels[names[k]]||names[k]
   $(id).className=names[k]==='Ran'?'ran':k
-  $(id).hidden=!d.lines.some(l=>l.kind===k)
+  $(id).hidden=!d.lines.some(l=>l.kind===k&&l.words.length)
  }
+ $('gemLabel').hidden=!d.lines.some(l=>l.kind==='gemara'&&l.words.length)
  const groups=new Map(),ink=svgNode('g',{},svg)
  for(const l of d.lines){
   const k=l.kind,comment=k==='rashi'||k==='tosafot'
@@ -232,29 +358,34 @@ function render(d){
 async function load(){
  const id=++request,ref=book.value+'.'+leaf.value
  $('audit').replaceChildren()
- const parallelData=parallel(book.value,leaf.value)
+ activeLoad?.abort()
+ activeLoad=new AbortController()
+ const {signal}=activeLoad
+ const name=book.value,page=leaf.value
+ $('extra').hidden=true;$('sources').open=false;$('coverage').hidden=true
+ $('credits').replaceChildren();$('extraText').replaceChildren()
+ const parallelData=parallel(name,page,signal)
  selected=null;sheet.replaceChildren();main.scrollTo(0,0)
  $('prev').disabled=leaf.selectedIndex===0
  $('next').disabled=leaf.selectedIndex===leaf.length-1
  $('source').href='https://www.sefaria.org/'+ref.replaceAll(' ','_')
  document.title=ref+' · Green'
  msg.textContent='Chargement de '+ref+'…'
- for(const base of roots){
-  try{
-   const res=await fetch(base+encodeURIComponent(book.value)+'/'+leaf.value+'.json',{signal:AbortSignal.timeout(12000)})
-   if(!res.ok)continue
-   const data=await res.json()
-   if(id!==request)return
-   if(data.ref!==ref||!data.daf)continue
-   const alt=await parallelData
-   if(id!==request)return
-   const note=compareText(data.daf,alt,ref)
-   const link=document.createElement('a')
-   link.href=$('source').href;link.textContent=note
-   $('audit').replaceChildren(link)
-   render(data.daf);msg.textContent=hint;return
-  }catch{if(id!==request)return}
- }
+ try{
+  const gemara=fetchText('Gemara',ref,signal)
+  const d=await geometry(name,page,signal)
+  if(id!==request)return
+  if(!d)throw Error('Missing layout')
+  const names={...editions,...d.names}
+  const [g,r,t,alt]=await Promise.all([gemara,...['rashi','tosafot'].map(k=>
+   d.lines.some(l=>l.kind===k&&l.words.some(w=>w.seg>=0))?fetchText(names[k],ref,signal):null),parallelData])
+  if(id!==request)return
+  if(!compose(d,{gemara:g,rashi:r,tosafot:t},names))throw Error('Missing text')
+  const link=document.createElement('a')
+  link.href=$('source').href;link.textContent=compareText(d,alt,ref)
+  $('audit').replaceChildren(link)
+  render(d);msg.textContent=hint;return
+ }catch(error){if(id!==request)return;console.warn(error)}
  msg.textContent='Amoud indisponible. '
  const retry=document.createElement('button');retry.textContent='Réessayer';retry.onclick=load;msg.append(retry)
 }
