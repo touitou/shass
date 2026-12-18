@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://raw.githubusercontent.com https://cdn.jsdelivr.net https://www.sefaria.org; script-src 'sha256-VaxGoSEpbu0QKpyaPJY/qkUreWbwMM6rGh8dbaMPvLA=' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://raw.githubusercontent.com https://cdn.jsdelivr.net https://www.sefaria.org; script-src 'sha256-iB4lF4c74/dKCixQHIuzulDBYFycoDLvAsBs5WSjSNg=' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <title>ש״ס · Red</title>
 <style id="skin"></style>
 <style>
@@ -186,6 +186,24 @@ try{
  const panel=document.querySelector('h1')
  if(panel)new MutationObserver(syncGreen).observe(panel,{childList:true,subtree:true})
  await execute(assets['reader.js'])
+ // Apply Red defaults once, preserving manual zoom and panel changes while reading.
+ zoom=1.3
+ $('fit').textContent='130%'
+ window.showPanel(false)
+ function centerDaf(){
+  const viewport=$('viewport'),paper=$('paper')
+  const box=viewport.getBoundingClientRect(),page=paper.getBoundingClientRect()
+  viewport.scrollLeft+=page.left+page.width/2-box.left-viewport.clientLeft-viewport.clientWidth/2
+ }
+ const drawPage=window.render
+ window.render=function(...args){
+  drawPage(...args)
+  centerDaf()
+ }
+ if(!$('paper').hidden)centerDaf()
+ $('panelToggle').addEventListener('click',centerDaf)
+ for(const id of ['minus','fit','plus'])$(id).addEventListener('click',centerDaf)
+ window.addEventListener('resize',centerDaf)
  boot.remove()
 }catch(error){
  console.error(error)
