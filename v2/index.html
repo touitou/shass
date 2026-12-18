@@ -98,7 +98,8 @@ function render(d){
   // A single hit area covers each consecutive run, including blank space.
   const runs=[]
   let last=null
-  for(const w of [...l.words].sort((a,b)=>b.x1-a.x1)){
+  const words=[...l.words].sort((a,b)=>b.x1-a.x1)
+  for(const [i,w] of words.entries()){
    const size=w.z||l.size,width=w.x1-w.x0
    if(width<=0)continue
    if(k!=='header'&&Number.isInteger(w.seg)&&w.seg>=0){
@@ -121,15 +122,22 @@ function render(d){
    }else last=null
    if(w.mark && d.marks?.some(m=>Math.abs(m.x0-w.x0)<.25 && Math.abs(m.y-l.y)<5))continue
    const height=comment?body*size/l.size:size
-   // Keep the original word widths and hit areas while centering the glyphs.
    const bodyScale=comment && ['Rashi','Tosafot'].includes(names[k]) ? .92 : 1
    // Median letter heights in Mekorot: Rashi 0.721em, Vilna Bold 0.540em.
-   // Target 12% more visible height, keeping the optical centers aligned.
+   // Target 5% more visible height, keeping the optical centers aligned.
    const dh=comment && w.dh && !w.mark && !w.up
-   const scale=bodyScale*(dh ? 1.12*.721/.540 : 1)
+   const scale=bodyScale*(dh ? 1.05*.721/.540 : 1)
    const baseline=l.y-(w.up||0)-height*(1-bodyScale)*.34
      +(dh ? height*(scale*.268-bodyScale*.333) : 0)
-   printWord(ink,w,baseline,height*scale,comment&&!w.dh?'script':'',k==='header'||w.dh)
+   // Borrow only spare space inside a single commentary, away from references.
+   let glyph=w
+   if(dh){
+    const spare=(n,gap)=>n && n.seg===w.seg && n.sub===w.sub && !n.mark &&
+      gap<size*.55 ? Math.min(width*.045,Math.max(0,gap-size*.14)/2) : 0
+    const left=words[i+1],right=words[i-1]
+    glyph={...w,x0:w.x0-spare(left,w.x0-left?.x1),x1:w.x1+spare(right,right?.x0-w.x1)}
+   }
+   printWord(ink,glyph,baseline,height*scale,comment&&!w.dh?'script':'',k==='header'||w.dh)
   }
   for(const {key,left,right,size} of runs){
    const height=comment?Math.max(body,size*.84):size*.85
