@@ -90,11 +90,19 @@ function printWord(ink,w,baseline,size,style,bold){
 const letters=t=>t.replace(/[^א-ת]/g,'')
 function compareText(d,alt,ref){
  const title=d.lines.find(l=>l.kind==='header'&&l.words.some(w=>w.t==='פרק'))
- if(title){
+ // Printed running headers change on 41b, 59a and 69b in the pinned edition.
+ const kid=/^Kiddushin\.(\d+)([ab])$/.exec(ref)
+ if(title && kid){
+  const side=Number(kid[1])*2+Number(kid[2]==='b')
+  const name=side<83?'האשה נקנית פרק ראשון קידושין':
+    side<118?'האיש מקדש פרק שני קידושין':
+    side<139?'האומר פרק שלישי קידושין':'עשרה יוחסין פרק רביעי קידושין'
+  const tokens=name.split(' ')
+  if(tokens.length===title.words.length)title.words.forEach((word,i)=>word.t=tokens[i])
+ }else if(title){
   const first=title.words.slice(0,title.words.findIndex(w=>w.t==='פרק'))
   const other=alt?.perek?.trim().split(/\s+/)
   if(other?.length===first.length && alt.perekNum===title.words[first.length+1]?.t)first.forEach((w,i)=>w.t=other[i])
-  else if(ref.startsWith('Kiddushin.')&&first[0]?.t==='האשה'&&first[1]?.t==='יקיית')first[1].t='נקנית'
  }
  if(ref==='Kiddushin.19b'){
   const g=d.lines.filter(l=>l.kind==='gemara').flatMap(l=>l.words)
