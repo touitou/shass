@@ -15,7 +15,7 @@ select{font-size:17px}nav a{margin-left:10px}section{font-size:13px}section span
 .gemara{--c:#ffe79b}.rashi{--c:#ace9ca}.tosafot{--c:#bbdcff}.ran{--c:#e2cbff}
 span{background:var(--c)}main{overflow:auto;height:calc(100dvh - var(--head,100px));padding:12px}
 svg{display:block;background:#fffefa;margin:auto;box-shadow:0 3px 18px #13372b17;border-radius:4px}
-text{pointer-events:none;fill:#191916;font-family:Vilna,serif}.script{font-family:Rashi,serif}
+text{text-rendering:geometricPrecision;pointer-events:none;fill:#191916;font-family:Vilna,serif}.script{font-family:Rashi,serif}
 rect{fill:transparent;cursor:pointer}g[tabindex]{outline:none}g.on rect{fill:var(--c);opacity:.77}g:focus-visible rect{stroke:#896c36;stroke-width:.5}
 footer{font-size:12px;gap:15px}output{display:block;text-align:center;padding:4px 8px 9px;font-size:13px}
 @media(max-width:600px){nav,section{gap:4px;padding:5px 2px}strong{font-size:10px;margin:0}button,select{padding:0 6px}nav a{margin:0;font-size:12px}main{padding:4px}section span{padding:2px 5px}}
@@ -28,6 +28,21 @@ body:not(.verifying) #audit{display:none}
 #coverage{font-size:12px;text-align:center;color:#795019;padding:3px}
 #coverage button{height:24px}details{margin:10px auto;max-width:900px;background:white;padding:10px}summary{cursor:pointer}
 #credits{display:grid;gap:6px}#extraText{font:20px/1.5 Vilna,serif}
+body{background:#e9ece8}header{box-shadow:0 1px 0 #cbd5ce,0 3px 12px #20372e08}
+svg{background:#fffefa;box-shadow:0 0 0 1px #182f2210,0 5px 18px #16291e10}
+#info{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;color:#4d6059;font-size:12px;padding:0 4px 6px}
+#coverage,output{font:inherit;padding:0;color:inherit}#coverage button{border:none;text-decoration:underline;background:transparent;height:auto;padding:2px 5px}
+#cycles a{text-decoration:none}#cycles a:hover{text-decoration:underline}
+@media(min-width:850px){
+header{display:grid;grid-template-columns:1fr auto;background:#153c34}
+nav{justify-content:start;padding-left:calc(max(20px,50vw - 450px))}
+#cycles{color:white;padding-right:calc(max(20px,50vw - 450px))}
+section,#info,#audit{grid-column:1/-1;background:#fffffc}
+}
+@media(max-width:600px){#info{gap:3px;font-size:11px}#verifyLabel{font-size:12px}#cycles{font-size:12px}}
+#cycles{align-items:center}
+@media(max-width:600px){#info{font-size:11px}#status.idle{display:none}
+section{gap:5px}#verifyLabel{min-height:24px;font-size:11px}#verify{width:14px;height:14px}section button{height:30px;font-size:12px}}
 </style>
 <header><nav><strong>● GREEN</strong>
 <button id="prev" aria-label="Amoud précédent">‹</button>
@@ -37,11 +52,11 @@ body:not(.verifying) #audit{display:none}
 <section><span class="gemara" id="gemLabel">גמרא</span><span id="inner" class="rashi"></span><span id="outer" class="tosafot"></span>
 <button id="minus" aria-label="Réduire">−</button><button id="fit" title="Ajuster">100%</button><button id="plus" aria-label="Agrandir">+</button><button id="clear">Effacer</button>
 <label id="verifyLabel"><input id="verify" type="checkbox" autocomplete="off" aria-controls="sheet audit">Mode vérification</label></section>
-<output id="status" aria-live="polite"></output><div id="coverage" hidden></div><div id="audit"></div></header>
+<div id="info"><output id="status" aria-live="polite"></output><div id="coverage" hidden></div></div><div id="audit"></div></header>
 <main><div id="sheet" lang="he"></div>
 <details id="extra" hidden><summary id="extraCount"></summary><div id="extraText"></div></details>
 <details id="sources"><summary>Texte hébreu · Sefaria</summary>
-<p>Texte sans voyelles, réparti selon les positions de Gemara Blocks. Les titres et les renvois sont distincts du texte de Sefaria. Les zones sans référence, dont certains mots de rappel et suites de commentaires, sont laissées vides.</p><div id="credits"></div></details>
+<p>Texte sans voyelles, réparti selon les positions de Gemara Blocks. Les titres et les renvois sont distincts du texte de Sefaria. Les zones sans référence, dont certains mots de rappel et suites de commentaires, sont laissées vides.</p><p id="loose"></p><div id="credits"></div></details>
 <footer><a id="parallel">Daf · texte parallèle</a><a href="https://github.com/davidross01/gemara-daf-data">Gemara Blocks · positions</a><a href="https://github.com/danilevy9-coder/Daf">Daf · polices Mekorot</a><a id="source">Sefaria</a></footer></main>
 <script>
 const catalog=[["Arakhin","ערכין",65],["Avodah Zarah","עבודה זרה",150],["Bava Batra","בבא בתרא",350],["Bava Kamma","בבא קמא",236],["Bava Metzia","בבא מציעא",235],["Beitzah","ביצה",78],["Bekhorot","בכורות",119],["Berakhot","ברכות",125],["Chagigah","חגיגה",51],["Chullin","חולין",281],["Eruvin","עירובין",207],["Gittin","גיטין",178],["Horayot","הוריות",25],["Keritot","כריתות",54],["Ketubot","כתובות",222],["Kiddushin","קידושין",162],["Makkot","מכות",46],["Megillah","מגילה",61],["Meilah","מעילה",41],["Menachot","מנחות",217],["Moed Katan","מועד קטן",55],["Nazir","נזיר",130],["Nedarim","נדרים",180],["Niddah","נידה",143],["Pesachim","פסחים",240],["Rosh Hashanah","ראש השנה",67],["Sanhedrin","סנהדרין",224],["Shabbat","שבת",312],["Shevuot","שבועות",96],["Sotah","סוטה",96],["Sukkah","סוכה",110],["Taanit","תענית",59],["Temurah","תמורה",65],["Yevamot","יבמות",242],["Yoma","יומא",173],["Zevachim","זבחים",238]]
@@ -50,7 +65,7 @@ const rev='847dfe4227bb6a4a347d307fa8fc57e4fb3cb9bd'
 const roots=['https://raw.githubusercontent.com/davidross01/gemara-daf-data/'+rev+'/','https://cdn.jsdelivr.net/gh/davidross01/gemara-daf-data@'+rev+'/']
 const labels={Rashi:'רש״י',Tosafot:'תוספות',Ran:'ר״ן',Rashbam:'רשב״ם',Gemara:'גמרא'}
 let zoom=1,request=0,selected=null
-const hint='Sefaria · Clique sur un passage pour voir ses commentaires.'
+const hint='Sélectionne un passage pour voir les commentaires.'
 new ResizeObserver(([e])=>document.body.style.setProperty('--head',e.target.offsetHeight+'px')).observe(document.querySelector('header'))
 for(const [id,name] of catalog)book.add(new Option(name,id))
 function pages(){
@@ -67,6 +82,7 @@ function resize(z){
 function select(seg){
  sheet.querySelectorAll('.on').forEach(g=>g.classList.remove('on'))
  selected=seg===selected?null:seg
+ msg.classList.toggle('idle',selected==null)
  if(selected==null){msg.textContent=hint;return}
  const counts=new Set()
  for(const g of sheet.querySelectorAll('[data-seg="'+selected+'"]')){
@@ -81,14 +97,113 @@ function svgNode(type,attrs,parent){
  parent.append(el)
  return el
 }
-// Keep the PDF baseline and horizontal bounds. Limit glyph height using
-// the distance to the next overlapping line in the same column.
-function lineHeight(line,lines){
- const near=lines.filter(other=>other.kind===line.kind &&
-  Math.min(other.x1,line.x1)-Math.max(other.x0,line.x0)>6 &&
-  Math.abs(other.y-line.y)>line.size*.58)
- const pitch=Math.min(...near.map(other=>Math.abs(other.y-line.y)))
- return Math.min(line.size*.86,pitch*.91)
+// Measure in the actual typefaces before choosing RTL breaks.
+const fontReady=Promise.allSettled(['400 100px Vilna','700 100px Vilna','400 100px Rashi'].map(f=>document.fonts.load(f,'אבגד')))
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
+function typeset(d){
+ const ctx=document.createElement('canvas').getContext('2d')
+ ctx.direction='rtl'
+ const cache=new Map()
+ function measure(t,font,size){
+  const key=font+'|'+t
+  if(!cache.has(key)){
+   ctx.font=font
+   cache.set(key,ctx.measureText(t).width/100)
+  }
+  return cache.get(key)*size
+ }
+ const lines=d.lines.filter(l=>l.kind!=='header'&&l.words.length)
+ // Pin the small printed references to their neighboring words before reflow.
+ const loose=[]
+ for(const m of d.marks||[]){
+  let nearest,dist=Infinity
+  for(const l of lines){
+   if(Math.abs(l.y-m.y)>l.size*.57||m.x0<l.x0-8||m.x1>l.x1+8)continue
+   for(const w of l.words){
+    const dx=Math.abs(w.x1-m.x0)
+    if(dx<dist&&dx<l.size*1.6){dist=dx;nearest=w}
+   }
+  }
+  if(nearest)(nearest.refs??=[]).push(m)
+  else loose.push(m.t)
+ }
+ const marks=[]
+ for(const kind of Object.keys(editions)){
+  const column=lines.filter(l=>l.kind===kind)
+  const comment=kind!=='gemara'
+  const base=comment?8.28:13.05
+  let block=[]
+  for(const l of column){
+   l.words.sort((a,b)=>b.x1-a.x1)
+   const giant=l.words.length===1&&l.words[0].z>l.size*1.8
+   const prev=block.at(-1)
+   if(prev&&(giant||l.y-prev.y>1.65*l.size||l.y<=prev.y||prev.giant)){
+    balance(block);block=[]
+   }
+   l.giant=giant
+   for(const w of l.words){
+    const dh=comment&&w.dh
+    w.z=giant?w.z:base*(dh?1.40:1)
+    w.advance=measure(w.t,dh?'700 100px Vilna':comment?'400 100px Rashi':'400 100px Vilna',w.z)
+    w.pad=0
+    for(const m of w.refs||[]){
+     m.width=m.x1-m.x0
+     w.pad+=m.width+1
+    }
+   }
+   block.push(l)
+  }
+  if(block.length)balance(block)
+  function balance(rows){
+   const words=rows.flatMap(l=>l.words),n=words.length
+   const gap=base*(comment?.278:.244)
+   const prefix=[0],ends=[]
+   let count=0
+   for(const w of words)prefix.push(prefix.at(-1)+w.advance+w.pad+gap)
+   const spans=rows.map(l=>{count+=l.words.length;ends.push(count);return l.x1-l.x0})
+   const natural=prefix[n]-gap*rows.length
+   const ratio=clamp(spans.reduce((a,b)=>a+b,0)/natural,.68,1.14)
+   // Minimize variation in spacing while keeping line endings near the printed ones.
+   const choices=[]
+   let scores=new Map([[0,0]])
+   for(let i=0;i<rows.length;i++){
+    const span=spans[i],next=new Map(),back=new Map()
+    const min=i===rows.length-1?n:Math.max(i+1,ends[i]-14)
+    const max=Math.min(n-rows.length+i+1,ends[i]+14)
+    for(const [start,cost] of scores){
+     for(let end=Math.max(min,start+1);end<=max;end++){
+      const width=prefix[end]-prefix[start]-gap
+      const diff=Math.log(span/(width*ratio))
+      const penalty=diff*diff*(diff<0?2:1)*Math.max(.1,Math.min(1,span/70))+.00035*(end-ends[i])**2
+      const total=cost+penalty
+      if(total<(next.get(end)??Infinity)){next.set(end,total);back.set(end,start)}
+     }
+    }
+    scores=next;choices.push(back)
+   }
+   let end=n
+   for(let i=rows.length-1;i>=0;i--){
+    const start=choices[i].get(end),l=rows[i],span=spans[i]
+    l.words=words.slice(start,end)
+    const spaces=end-start-1
+    const ink=prefix[end]-prefix[start]-gap*(spaces+1)
+    const spacing=spaces?Math.min(span*.29/spaces,clamp((span-ink*ratio)/spaces,gap*.76,gap*1.5)):0
+    const scale=Math.min((span-spacing*spaces)/ink,ratio*1.19,1.14)
+    let x=l.x1
+    for(const w of l.words){
+     for(const m of w.refs||[]){
+      m.x1=x;m.x0=x-m.width*scale;m.y=l.y-base*.21
+      marks.push(m);x=m.x0-scale
+     }
+     w.x1=x;w.x0=x-w.advance*scale
+     x=w.x0-spacing
+    }
+    end=start
+   }
+  }
+ }
+ $('loose').textContent=loose.length?'Renvois sans position sûre · '+loose.join('  '):''
+ d.marks=marks
 }
 function printWord(ink,w,baseline,size,style,bold){
  const width=w.x1-w.x0
@@ -207,6 +322,13 @@ function distribute(rows,words){
  }
 }
 function compose(d,texts,names){
+ // Column captions in the running title are not slots for Sefaria words.
+ const head=d.lines.find(l=>l.kind==='header'&&l.words.some(w=>w.t==='פרק'))
+ if(head)for(const l of d.lines){
+  if(!['rashi','tosafot'].includes(l.kind)||Math.abs(l.y-head.y)>3||l.words.length>2)continue
+  l.kind='header'
+  for(const w of l.words){w.seg=-1;w.z=l.size}
+ }
  const sources=document.createDocumentFragment(),extra=document.createDocumentFragment()
  let placed=0,unplaced=0,unindexed=0
  const failed=[]
@@ -243,8 +365,11 @@ function compose(d,texts,names){
     const ws=tokens(raw)
     if(!ws.length)return
     const id=seg+'.'+sub,rows=groups.get(id)
-    if(rows?.length){
-     distribute(rows,ws)
+    // Keep isolated catchwords and long continuations out of narrow slots.
+    const usable=rows?.filter(r=>r.line.x1-r.line.x0>=40||r.size>19)
+    const capacity=usable?.reduce((sum,r)=>sum+(r.right-r.left)/r.size,0)||0
+    if(usable?.length && widths(ws).at(-1)*.245<=capacity){
+     distribute(usable,ws)
      groups.delete(id)
      placed++
     }else{
@@ -264,7 +389,7 @@ function compose(d,texts,names){
  const notes=[]
  if(failed.length)notes.push('Sefaria indisponible pour '+failed.join(', '))
  if(unplaced)notes.push(unplaced+(unplaced===1?' passage sous le daf':' passages sous le daf'))
- if(unindexed)notes.push('Certaines zones du scan sont sans correspondance')
+ if(unindexed)notes.push('Zones sans correspondance')
  $('coverage').textContent=notes.join(' · ')
  $('coverage').hidden=!notes.length
  if(notes.length){
@@ -299,7 +424,7 @@ function render(d){
  const groups=new Map(),ink=svgNode('g',{},svg)
  for(const l of d.lines){
   const k=l.kind,comment=k==='rashi'||k==='tosafot'
-  const body=comment?lineHeight(l,d.lines):l.size
+  const body=comment?8.28:13.05
   // A single hit area covers each consecutive run, including blank space.
   const runs=[]
   let last=null
@@ -326,23 +451,9 @@ function render(d){
     }
    }else last=null
    if(w.mark && d.marks?.some(m=>Math.abs(m.x0-w.x0)<.25 && Math.abs(m.y-l.y)<5))continue
-   const height=comment?body*size/l.size:size
-   const bodyScale=comment && ['Rashi','Tosafot'].includes(names[k]) ? .92 : 1
-   // Median letter heights in Mekorot: Rashi 0.721em, Vilna Bold 0.540em.
-   // Target 5% more visible height, keeping the optical centers aligned.
-   const dh=comment && w.dh && !w.mark && !w.up
-   const scale=bodyScale*(dh ? 1.05*.721/.540 : 1)
-   const baseline=l.y-(w.up||0)-height*(1-bodyScale)*.34
-     +(dh ? height*(scale*.268-bodyScale*.333) : 0)
-   // Borrow only spare space inside a single commentary, away from references.
-   let glyph=w
-   if(dh){
-    const spare=(n,gap)=>n && n.seg===w.seg && n.sub===w.sub && !n.mark &&
-      gap<size*.55 ? Math.min(width*.045,Math.max(0,gap-size*.14)/2) : 0
-    const left=words[i+1],right=words[i-1]
-    glyph={...w,x0:w.x0-spare(left,w.x0-left?.x1),x1:w.x1+spare(right,right?.x0-w.x1)}
-   }
-   printWord(ink,glyph,baseline,height*scale,(comment&&!w.dh?'script':'')+(w.uncertain?' uncertain':''),k==='header'||w.dh)
+   const dh=comment&&w.dh
+   const baseline=l.y+(dh?.32:0)
+   printWord(ink,w,baseline,size,(comment&&!dh?'script':'')+(w.uncertain?' uncertain':''),k==='header'||dh)
   }
   for(const {key,left,right,size} of runs){
    const height=comment?Math.max(body,size*.84):size*.85
@@ -357,6 +468,7 @@ function render(d){
 }
 async function load(){
  const id=++request,ref=book.value+'.'+leaf.value
+ $('loose').textContent=''
  $('audit').replaceChildren()
  activeLoad?.abort()
  activeLoad=new AbortController()
@@ -365,7 +477,7 @@ async function load(){
  $('extra').hidden=true;$('sources').open=false;$('coverage').hidden=true
  $('credits').replaceChildren();$('extraText').replaceChildren()
  const parallelData=parallel(name,page,signal)
- selected=null;sheet.replaceChildren();main.scrollTo(0,0)
+ msg.classList.remove('idle');selected=null;sheet.replaceChildren();main.scrollTo(0,0)
  $('prev').disabled=leaf.selectedIndex===0
  $('next').disabled=leaf.selectedIndex===leaf.length-1
  $('source').href='https://www.sefaria.org/'+ref.replaceAll(' ','_')
@@ -384,7 +496,10 @@ async function load(){
   const link=document.createElement('a')
   link.href=$('source').href;link.textContent=compareText(d,alt,ref)
   $('audit').replaceChildren(link)
-  render(d);msg.textContent=hint;return
+  await fontReady
+  if(id!==request)return
+  typeset(d)
+  render(d);msg.classList.add("idle");msg.textContent=hint;return
  }catch(error){if(id!==request)return;console.warn(error)}
  msg.textContent='Amoud indisponible. '
  const retry=document.createElement('button');retry.textContent='Réessayer';retry.onclick=load;msg.append(retry)
