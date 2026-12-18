@@ -67,6 +67,21 @@ function svgNode(type,attrs,parent){
  parent.append(el)
  return el
 }
+// Keep the PDF baseline and horizontal bounds. Limit glyph height using
+// the distance to the next overlapping line in the same column.
+function lineHeight(line,lines){
+ const near=lines.filter(other=>other.kind===line.kind &&
+  Math.min(other.x1,line.x1)-Math.max(other.x0,line.x0)>6 &&
+  Math.abs(other.y-line.y)>line.size*.58)
+ const pitch=Math.min(...near.map(other=>Math.abs(other.y-line.y)))
+ return Math.min(line.size*.86,pitch*.91)
+}
+function printWord(ink,w,baseline,size,style,bold){
+ const width=w.x1-w.x0
+ if(!(width>0 && size>0 && Number.isFinite(baseline))||!w.t)return
+ svgNode('text',{x:w.x1,y:baseline,'font-size':size,class:style,
+  'font-weight':bold?700:400,textLength:width,lengthAdjust:'spacingAndGlyphs'},ink).textContent=w.t
+}
 function render(d){
  const b=d.box,root=document.createDocumentFragment()
  const svg=svgNode('svg',{viewBox:[b.x0-8,b.y0-5,b.x1-b.x0+16,b.y1-b.y0+18].join(' '),direction:'rtl',width:'100%'},root)
@@ -79,7 +94,11 @@ function render(d){
  const groups=new Map(),ink=svgNode('g',{},svg)
  for(const l of d.lines){
   const k=l.kind,comment=k==='rashi'||k==='tosafot'
-  for(const w of l.words){
+  const body=comment?lineHeight(l,d.lines):l.size
+  // A single hit area covers each consecutive run, including blank space.
+  const runs=[]
+  let last=null
+  for(const w of [...l.words].sort((a,b)=>b.x1-a.x1)){
    const size=w.z||l.size,width=w.x1-w.x0
    if(width<=0)continue
    if(k!=='header'&&Number.isInteger(w.seg)&&w.seg>=0){
@@ -89,11 +108,28 @@ function render(d){
      if(comment)g.dataset.key=key
      groups.set(key,g)
     }
-    svgNode('rect',{x:w.x0-.45,y:l.y-size*.78,width:width+.9,height:size*.97,rx:.7},groups.get(key))
-   }
-   svgNode('text',{x:w.x1,y:l.y,'font-size':size,class:comment&&!w.dh?'script':'','font-weight':k==='header'||w.dh?700:400,textLength:width,lengthAdjust:'spacingAndGlyphs'},ink).textContent=w.t
+    if(!last||last.key!==key){
+     const run={key,left:w.x0,right:w.x1,size:Math.max(size,l.size)}
+     if(last && last.seg===w.seg)last.left=run.right=(last.left+w.x1)/2
+     run.seg=w.seg
+     runs.push(run)
+     last=run
+    }else{
+     last.left=Math.min(last.left,w.x0)
+     last.size=Math.max(last.size,size)
+    }
+   }else last=null
+   if(w.mark && d.marks?.some(m=>Math.abs(m.x0-w.x0)<.25 && Math.abs(m.y-l.y)<5))continue
+   const height=comment?body*size/l.size:size
+   printWord(ink,w,l.y-(w.up||0),height,comment&&!w.dh?'script':'',k==='header'||w.dh)
+  }
+  for(const {key,left,right,size} of runs){
+   const height=comment?Math.max(body,size*.84):size*.85
+   svgNode('rect',{x:left,y:l.y-height*.82,width:right-left,height},groups.get(key))
   }
  }
+ // The source stores inline reference marks separately from selectable words.
+ for(const mark of d.marks||[])printWord(ink,mark,mark.y,mark.size,'note',false)
  svg.append(ink)
  if(!groups.size)throw Error()
  sheet.replaceChildren(root)
