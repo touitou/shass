@@ -15,7 +15,7 @@ select{font-size:17px}nav a{margin-left:10px}section{font-size:13px}section span
 .gemara{--c:#ffe79b}.rashi{--c:#ace9ca}.tosafot{--c:#bbdcff}.ran{--c:#e2cbff}
 span{background:var(--c)}main{overflow:auto;height:calc(100dvh - var(--head,100px));padding:12px}
 svg{display:block;background:#fffefa;margin:auto;box-shadow:0 3px 18px #13372b17;border-radius:4px}
-text{text-rendering:geometricPrecision;pointer-events:none;fill:#191916;font-family:Vilna,serif}.script{font-family:Rashi,serif}
+text{text-rendering:geometricPrecision;pointer-events:none;fill:#191916;font-family:Vilna,serif}.script{font-family:Rashi,serif;fill:var(--comment-ink,#191916)}
 rect{fill:transparent;cursor:pointer}g[tabindex]{outline:none}g.on rect{fill:var(--c);opacity:.77}g:focus-visible rect{stroke:#896c36;stroke-width:.5}
 footer{font-size:12px;gap:15px}output{display:block;text-align:center;padding:4px 8px 9px;font-size:13px}
 @media(max-width:600px){nav,section{gap:4px;padding:5px 2px}strong{font-size:10px;margin:0}button,select{padding:0 6px}nav a{margin:0;font-size:12px}main{padding:4px}section span{padding:2px 5px}}
@@ -100,6 +100,21 @@ function svgNode(type,attrs,parent){
 // Measure in the actual typefaces before choosing RTL breaks.
 const fontReady=Promise.allSettled(['400 100px Vilna','700 100px Vilna','400 100px Rashi'].map(f=>document.fonts.load(f,'אבגד')))
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
+// Berakhot 2a has 1,076 body words in 684 vertical PDF points.
+ // Add leading on denser pages without scaling glyphs or changing column widths.
+function tunePage(d){
+ const box=d.box
+ const words=d.lines.reduce((n,l)=>n+(l.kind==='header'?0:l.words.length),0)
+ const density=words/Math.max(1,box.y1-box.y0)
+ const amount=clamp((density-1.58)/.14,0,1)
+ d.density=amount
+ if(!amount)return
+ const y0=box.y0,lead=1+.085*amount
+ const y=value=>y0+(value-y0)*lead
+ for(const line of d.lines)line.y=y(line.y)
+ for(const mark of d.marks||[])mark.y=y(mark.y)
+ box.y1=y(box.y1)
+}
 function typeset(d){
  const ctx=document.createElement('canvas').getContext('2d')
  ctx.direction='rtl'
@@ -131,7 +146,7 @@ function typeset(d){
  for(const kind of Object.keys(editions)){
   const column=lines.filter(l=>l.kind===kind)
   const comment=kind!=='gemara'
-  const base=comment?8.28:13.05
+  const base=comment?8.28-.22*d.density:13.05-.15*d.density
   let block=[]
   for(const l of column){
    l.words.sort((a,b)=>b.x1-a.x1)
@@ -156,7 +171,7 @@ function typeset(d){
   if(block.length)balance(block)
   function balance(rows){
    const words=rows.flatMap(l=>l.words),n=words.length
-   const gap=base*(comment?.278:.244)
+   const gap=base*(comment?.278+.028*d.density:.244+.012*d.density)
    const prefix=[0],ends=[]
    let count=0
    for(const w of words)prefix.push(prefix.at(-1)+w.advance+w.pad+gap)
@@ -414,6 +429,7 @@ async function geometry(name,page,signal){
 function render(d){
  const b=d.box,root=document.createDocumentFragment()
  const svg=svgNode('svg',{viewBox:[b.x0-8,b.y0-5,b.x1-b.x0+16,b.y1-b.y0+18].join(' '),direction:'rtl',width:'100%'},root)
+ svg.style.setProperty('--comment-ink','rgb('+[25+14*d.density,25+12*d.density,22+10*d.density].join(',')+')')
  const names={gemara:'Gemara',rashi:'Rashi',tosafot:'Tosafot',...d.names}
  for(const [id,k] of [['inner','rashi'],['outer','tosafot']]){
   $(id).textContent=labels[names[k]]||names[k]
@@ -498,6 +514,7 @@ async function load(){
   $('audit').replaceChildren(link)
   await fontReady
   if(id!==request)return
+  tunePage(d)
   typeset(d)
   render(d);msg.classList.add("idle");msg.textContent=hint;return
  }catch(error){if(id!==request)return;console.warn(error)}
