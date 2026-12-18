@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://raw.githubusercontent.com https://cdn.jsdelivr.net https://www.sefaria.org; script-src 'sha256-8WRfGJE4UeTVrchT8lvRULph71Lj8C/3VKdbAMZ1MfQ=' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://raw.githubusercontent.com https://cdn.jsdelivr.net https://www.sefaria.org; script-src 'sha256-VaxGoSEpbu0QKpyaPJY/qkUreWbwMM6rGh8dbaMPvLA=' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <title>ש״ס · Red</title>
 <style id="skin"></style>
 <style>
@@ -22,7 +22,7 @@ body{margin:0;background:#f4f0e9}
 #boot a{color:var(--wine)}
 @media screen{body>main{height:calc(100dvh - 108px)}}
 @media screen and (max-width:800px){body>main{height:calc(100dvh - 142px)}#redbar{gap:12px;font-size:12px;padding:0 7px}#redbar .repo{display:none}}
-@media screen and (max-width:380px){#redbar #blue{display:none}#redbar{gap:8px}}
+@media screen and (max-width:430px){#redbar #blue{display:none}#redbar{gap:8px}}
 @media print{#redbar,#boot{display:none!important}}
 </style>
 <body>
@@ -97,9 +97,17 @@ async function cycles(date){
  $('daily').href='https://www.sefaria.org/daf-yomi'
  $('weekly').href='https://www.dafaweek.org/'
  for(const id of ['ora','daily','weekly'])$(id).removeAttribute('title')
- const x=oraDays[(Date.parse(date)-Date.parse('2026-11-29'))/86400000]
- if(x)target('ora',(x>0?'Kiddushin.':'Ketubot.')+Math.floor(Math.abs(x)/2)+(x%2?'b':'a'))
- else if(x===0)$('ora').title='Jour de révision · calendrier Oraysa'
+ const index=(Date.parse(date)-Date.parse('2026-11-29'))/86400000
+ // Keep Thursday's amud through Friday and Shabbat in Montreal.
+ const weekday=new Date(date).getUTCDay()
+ const x=oraDays[index-Math.max(0,weekday-4)]
+ $('ora').textContent='Oraysa'
+ if(x){
+  const page=Math.floor(Math.abs(x)/2)+(x%2?'b':'a')
+  target('ora',(x>0?'Kiddushin.':'Ketubot.')+page)
+  $('ora').textContent='Oraysa '+page
+  if(weekday>=5)$('ora').title='Jeudi · '+$('ora').title
+ }
  try{
   const res=await fetch('https://www.sefaria.org/api/calendars?year='+year+'&month='+month+'&day='+day,{signal:AbortSignal.timeout(10000)})
   const calendar=await res.json()
