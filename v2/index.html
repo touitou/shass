@@ -19,16 +19,20 @@ text{pointer-events:none;fill:#191916;font-family:Vilna,serif}.script{font-famil
 rect{fill:transparent;cursor:pointer}g[tabindex]{outline:none}g.on rect{fill:var(--c);opacity:.77}g:focus-visible rect{stroke:#896c36;stroke-width:.5}
 footer{font-size:12px;gap:15px}output{display:block;text-align:center;padding:4px 8px 9px;font-size:13px}
 @media(max-width:600px){nav,section{gap:4px;padding:5px 2px}strong{font-size:10px;margin:0}button,select{padding:0 6px}nav a{margin:0;font-size:12px}main{padding:4px}section span{padding:2px 5px}}
+#cycles{display:flex;justify-content:center;gap:18px;padding:5px;font-weight:600;font-size:13px}
+#cycles a{text-underline-offset:3px}#audit{font-size:12px;color:#81521e;text-align:center;padding:2px}
+text.uncertain{fill:#a2390a;text-decoration:underline}
 </style>
 <header><nav><strong>● GREEN</strong>
 <button id="prev" aria-label="Amoud précédent">‹</button>
 <select id="book" dir="rtl" aria-label="Massékhet"></select><select id="leaf" aria-label="Amoud"></select>
 <button id="next" aria-label="Amoud suivant">›</button><a href="../">Blue ↗</a></nav>
+<div id="cycles"><a id="daily" href="https://www.sefaria.org/daf-yomi">Daf Yomi</a><a id="ora" href="https://www.oraysa.org/en/progress-calendar">Oraysa</a><a id="weekly" href="https://www.dafaweek.org/">Daf A Week</a></div>
 <section><span class="gemara">גמרא</span><span id="inner" class="rashi"></span><span id="outer" class="tosafot"></span>
 <button id="minus" aria-label="Réduire">−</button><button id="fit" title="Ajuster">100%</button><button id="plus" aria-label="Agrandir">+</button><button id="clear">Effacer</button></section>
-<output id="status" aria-live="polite"></output></header>
+<output id="status" aria-live="polite"></output><div id="audit"></div></header>
 <main><div id="sheet" lang="he"></div>
-<footer><a href="https://github.com/davidross01/gemara-daf-data">Gemara Blocks · données Vilna</a><a href="https://github.com/danilevy9-coder/Daf">Daf · polices Mekorot</a><a id="source">Sefaria</a></footer></main>
+<footer><a id="parallel">Daf · texte parallèle</a><a href="https://github.com/davidross01/gemara-daf-data">Gemara Blocks · données Vilna</a><a href="https://github.com/danilevy9-coder/Daf">Daf · polices Mekorot</a><a id="source">Sefaria</a></footer></main>
 <script>
 const catalog=[["Arakhin","ערכין",65],["Avodah Zarah","עבודה זרה",150],["Bava Batra","בבא בתרא",350],["Bava Kamma","בבא קמא",236],["Bava Metzia","בבא מציעא",235],["Beitzah","ביצה",78],["Bekhorot","בכורות",119],["Berakhot","ברכות",125],["Chagigah","חגיגה",51],["Chullin","חולין",281],["Eruvin","עירובין",207],["Gittin","גיטין",178],["Horayot","הוריות",25],["Keritot","כריתות",54],["Ketubot","כתובות",222],["Kiddushin","קידושין",162],["Makkot","מכות",46],["Megillah","מגילה",61],["Meilah","מעילה",41],["Menachot","מנחות",217],["Moed Katan","מועד קטן",55],["Nazir","נזיר",130],["Nedarim","נדרים",180],["Niddah","נידה",143],["Pesachim","פסחים",240],["Rosh Hashanah","ראש השנה",67],["Sanhedrin","סנהדרין",224],["Shabbat","שבת",312],["Shevuot","שבועות",96],["Sotah","סוטה",96],["Sukkah","סוכה",110],["Taanit","תענית",59],["Temurah","תמורה",65],["Yevamot","יבמות",242],["Yoma","יומא",173],["Zevachim","זבחים",238]]
 const $=id=>document.getElementById(id),book=$('book'),leaf=$('leaf'),sheet=$('sheet'),msg=$('status'),main=document.querySelector('main')
@@ -81,6 +85,57 @@ function printWord(ink,w,baseline,size,style,bold){
  if(!(width>0 && size>0 && Number.isFinite(baseline))||!w.t)return
  svgNode('text',{x:w.x1,y:baseline,'font-size':size,class:style,
   'font-weight':bold?700:400,textLength:width,lengthAdjust:'spacingAndGlyphs'},ink).textContent=w.t
+}
+// Compare the two transcriptions without changing the segment geometry.
+const letters=t=>t.replace(/[^א-ת]/g,'')
+function compareText(d,alt,ref){
+ const title=d.lines.find(l=>l.kind==='header'&&l.words.some(w=>w.t==='פרק'))
+ if(title){
+  const first=title.words.slice(0,title.words.findIndex(w=>w.t==='פרק'))
+  const other=alt?.perek?.trim().split(/\s+/)
+  if(other?.length===first.length && alt.perekNum===title.words[first.length+1]?.t)first.forEach((w,i)=>w.t=other[i])
+  else if(ref.startsWith('Kiddushin.')&&first[0]?.t==='האשה'&&first[1]?.t==='יקיית')first[1].t='נקנית'
+ }
+ if(ref==='Kiddushin.19b'){
+  const g=d.lines.filter(l=>l.kind==='gemara').flatMap(l=>l.words)
+  const i=g.findIndex((w,i)=>w.t==='בפיי'&&g[i+1]?.t==='שיים')
+  if(i>=0){g[i].t='בפני';g[i+1].t='שנים'}
+  for(const l of d.lines)if(l.kind==='tosafot')
+   for(const w of l.words)if(w.t==='שאמרסא')w.t='שאמר'
+ }
+ if(!alt?.lines)return 'Transcription non vérifiée · consulter Sefaria'
+ let count=0,missing=false
+ for(const [kind,k] of [['gemara','g'],['rashi','r'],['tosafot','t']]){
+  const words=d.lines.filter(l=>l.kind===kind).flatMap(l=>l.words).filter(w=>!w.mark&&letters(w.t))
+  if(!words.length)continue
+  const other=alt.lines.filter(l=>l.k===k).flatMap(l=>l.r.flatMap(r=>r[1].split(/\s+/))).map(letters).filter(Boolean)
+  if(!other.length){missing=true;continue}
+  // Align by longest common subsequence. Never replace uncertain readings.
+  const a=words.map(w=>letters(w.t)),n=a.length,m=other.length
+  if(n*m>5000000){missing=true;continue}
+  const rows=Array.from({length:n+1},()=>new Uint16Array(m+1))
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)
+   rows[i][j]=a[i-1]===other[j-1]?rows[i-1][j-1]+1:Math.max(rows[i-1][j],rows[i][j-1])
+  const bigs=(alt.bigs||[]).filter(b=>b.k===k).map(b=>letters(b.t))
+  let i=n,j=m
+  while(i||j){
+   if(i&&j&&a[i-1]===other[j-1]){i--;j--;continue}
+   if(j&&(!i||rows[i][j-1]>rows[i-1][j])){missing=true;j--;continue}
+   const w=words[--i],big=bigs.indexOf(a[i])
+   if(big>=0&&w.z){bigs.splice(big,1);continue}
+   w.uncertain=true;count++
+  }
+ }
+ return (count?'Écarts soulignés en orange · ':'')+(missing?'Comparaison partielle · ':'')+'Transcription à vérifier sur Sefaria'
+}
+async function parallel(name,page){
+ const path=name.toLowerCase().replaceAll(' ','')+'/'+page+'.json'
+ const root='https://raw.githubusercontent.com/danilevy9-coder/Daf/4056cbd0a0f3990c55f140a6503235bcce2326f8/public/data/'
+ $('parallel').href=root+path
+ try{
+  const res=await fetch(root+path,{signal:AbortSignal.timeout(12000)})
+  if(res.ok){const alt=await res.json();if(alt.page===page)return alt}
+ }catch{}
 }
 function render(d){
  const b=d.box,root=document.createDocumentFragment()
@@ -137,7 +192,7 @@ function render(d){
     const left=words[i+1],right=words[i-1]
     glyph={...w,x0:w.x0-spare(left,w.x0-left?.x1),x1:w.x1+spare(right,right?.x0-w.x1)}
    }
-   printWord(ink,glyph,baseline,height*scale,comment&&!w.dh?'script':'',k==='header'||w.dh)
+   printWord(ink,glyph,baseline,height*scale,(comment&&!w.dh?'script':'')+(w.uncertain?' uncertain':''),k==='header'||w.dh)
   }
   for(const {key,left,right,size} of runs){
    const height=comment?Math.max(body,size*.84):size*.85
@@ -152,6 +207,8 @@ function render(d){
 }
 async function load(){
  const id=++request,ref=book.value+'.'+leaf.value
+ $('audit').replaceChildren()
+ const parallelData=parallel(book.value,leaf.value)
  selected=null;sheet.replaceChildren();main.scrollTo(0,0)
  $('prev').disabled=leaf.selectedIndex===0
  $('next').disabled=leaf.selectedIndex===leaf.length-1
@@ -165,6 +222,12 @@ async function load(){
    const data=await res.json()
    if(id!==request)return
    if(data.ref!==ref||!data.daf)continue
+   const alt=await parallelData
+   if(id!==request)return
+   const note=compareText(data.daf,alt,ref)
+   const link=document.createElement('a')
+   link.href=$('source').href;link.textContent=note
+   $('audit').replaceChildren(link)
    render(data.daf);msg.textContent=hint;return
   }catch{if(id!==request)return}
  }
@@ -197,5 +260,40 @@ document.onkeydown=e=>{
  if(e.target.dataset.seg&&['Enter',' '].includes(e.key)){e.preventDefault();select(e.target.dataset.seg)}
 }
 window.onpopstate=route
-resize(1);route()
+// Official Oraysa monthly calendars from 2026-11-29 through 2028-01-08.
+// Zero = review day, positive = Kiddushin, negative = Ketubot, parity = side.
+const oraDays=[24,25,26,27,28,0,0,29,30,31,32,33,0,0,34,35,36,37,38,0,0,39,40,41,42,43,0,0,44,45,46,47,48,0,0,49,50,51,52,53,0,0,54,55,56,57,58,0,0,59,60,61,62,63,0,0,64,65,66,67,68,0,0,69,70,71,72,73,0,0,74,75,76,77,78,0,0,79,80,81,82,83,0,0,84,85,86,87,88,0,0,89,90,91,92,93,0,0,94,95,96,97,98,0,0,99,100,101,102,103,0,0,104,105,106,107,108,0,0,109,110,111,112,113,0,0,114,115,116,117,118,0,0,119,120,121,122,123,0,0,124,125,126,127,128,0,0,129,130,131,132,133,0,0,134,135,136,137,138,0,0,139,140,141,142,143,0,0,144,145,146,147,148,0,0,149,150,151,152,153,0,0,154,155,156,157,158,0,0,159,160,161,162,163,0,0,164,165,-4,-5,-6,0,0,-7,-8,-9,-10,-11,0,0,-12,-13,-14,-15,-16,0,0,-17,-18,-19,-20,-21,0,0,-22,-23,-24,-25,-26,0,0,-27,-28,-29,-30,-31,0,0,-32,-33,-34,-35,-36,0,0,-37,-38,-39,-40,-41,0,0,-42,-43,-44,-45,-46,0,0,-47,-48,-49,-50,-51,0,0,-52,-53,-54,-55,-56,0,0,-57,-58,-59,-60,-61,0,0,-62,-63,-64,-65,-66,0,0,-67,-68,-69,-70,-71,0,0,-72,-73,-74,-75,-76,0,0,-77,-78,-79,-80,-81,0,0,-82,-83,-84,-85,-86,0,0,-87,-88,-89,-90,-91,0,0,-92,-93,-94,-95,-96,0,0,-97,-98,-99,-100,-101,0,0,-102,-103,-104,-105,-106,0,0,-107,-108,-109,-110,-111,0,0,-112,-113,-114,-115,-116,0,0,-117,-118,-119,-120,-121,0,0,-122,-123,-124,-125,-126,0,0,-127,-128,-129,-130,-131,0,0,-132,-133,-134,-135,-136,0,0,-137,-138,-139,-140,-141,0,0,-142,-143,-144,-145,-146,0,0,-147,-148,-149,-150,-151,0,0]
+function localDate(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Toronto'}).format(new Date())}
+let shownDate
+async function cycles(date){
+ if(date===shownDate)return
+ shownDate=date
+ const [year,month,day]=date.split('-').map(Number)
+ function target(id,ref){
+  const [name,page]=ref.split('.')
+  const entry=catalog.find(x=>x[0]===name)
+  if(!entry||!/^\d+[ab]$/.test(page)||parseInt(page)<2||parseInt(page)*2-4+Number(page.endsWith('b'))>=entry[2])return
+  $(id).href='?daf='+ref.replaceAll(' ','_')
+  $(id).title=ref+' · '+date
+ }
+ $('ora').href='https://www.oraysa.org/en/progress-calendar'
+ $('daily').href='https://www.sefaria.org/daf-yomi'
+ $('weekly').href='https://www.dafaweek.org/'
+ for(const id of ['ora','daily','weekly'])$(id).removeAttribute('title')
+ const x=oraDays[(Date.parse(date)-Date.parse('2026-11-29'))/86400000]
+ if(x)target('ora',(x>0?'Kiddushin.':'Ketubot.')+Math.floor(Math.abs(x)/2)+(x%2?'b':'a'))
+ else if(x===0)$('ora').title='Jour de révision · calendrier Oraysa'
+ try{
+  const res=await fetch('https://www.sefaria.org/api/calendars?year='+year+'&month='+month+'&day='+day,{signal:AbortSignal.timeout(10000)})
+  const calendar=await res.json()
+  if(calendar.date!==date||date!==shownDate)return
+  for(const [id,name] of [['daily','Daf Yomi'],['weekly','Daf a Week']]){
+   const item=calendar.calendar_items.find(i=>i.title.en===name)
+   if(item)target(id,item.url.replaceAll('_',' ')+'a')
+  }
+ }catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)cycles(localDate())})
+setInterval(()=>cycles(localDate()),60000)
+resize(1);route();cycles(localDate())
 </script></html>
