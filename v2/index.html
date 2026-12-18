@@ -89,6 +89,16 @@ function select(seg){
   g.classList.add('on')
   if(g.dataset.key)counts.add(g.dataset.key)
  }
+ const c=carryLinks.get(+selected)
+ if(c){
+  const link=document.createElement('a')
+  link.href='?daf='+c.prev.replaceAll(' ','_')+'#seg-'+(c.seg+1)
+  link.textContent='Voir le début sur '+c.prev.replace('.',' ')
+  const full=document.createElement('a')
+  full.href=c.url;full.textContent='Sefaria'
+  msg.replaceChildren(c.name+' · ',link,' · ',full)
+  return
+ }
  msg.textContent='Segment '+(+selected+1)+' · '+counts.size+' commentaire'+(counts.size===1?'':'s')+' sur cet amoud'
 }
 function svgNode(type,attrs,parent){
@@ -336,7 +346,64 @@ function distribute(rows,words){
   start=end
  }
 }
-function compose(d,texts,names){
+// Unindexed opening lines sometimes continue the last comment of the previous amud.
+let carryLinks=new Map()
+function previousRef(book,page){
+ const n=parseInt(page)
+ if(page.endsWith('b'))return book+'.'+n+'a'
+ return n>2?book+'.'+(n-1)+'b':null
+}
+function matchingSuffix(raw,slots){
+ const ws=tokens(raw),a=slots.map(w=>letters(w.t)).filter(Boolean)
+ const b=ws.map(letters)
+ if(a.length<8||a.length>1800)return null
+ const candidates=[]
+ for(let i=Math.max(0,b.length-Math.ceil(a.length*1.3));i<=b.length-8;i++){
+  if(b[i]!==a[0]||b[i+1]!==a[1]||b[i+2]!==a[2])continue
+  if(b.at(-1)!==a.at(-1)||b.at(-2)!==a.at(-2))continue
+  const tail=b.slice(i)
+  const row=new Uint16Array(tail.length+1)
+  for(const word of a){
+   let diagonal=0
+   for(let j=1;j<=tail.length;j++){
+    const old=row[j]
+    row[j]=word===tail[j-1]?diagonal+1:Math.max(row[j],row[j-1])
+    diagonal=old
+   }
+  }
+  if(row.at(-1)>=.88*Math.max(a.length,tail.length))candidates.push(ws.slice(i))
+ }
+ return candidates.length===1?candidates[0]:null
+}
+async function recoverOpening(d,names,book,page,signal){
+ const prev=previousRef(book,page)
+ const found=new Map()
+ if(!prev)return found
+ await Promise.all(['rashi','tosafot'].map(async(kind,index)=>{
+  const slots=[]
+  for(const line of d.lines.filter(l=>l.kind===kind)){
+   if(line.words.some(w=>w.seg>=0))break
+   slots.push(...line.words.filter(w=>!w.mark&&!w.up&&w.seg<0))
+  }
+  if(slots.length<8)return
+  const v=await fetchText(names[kind],prev,signal)
+  if(!v)return
+  for(let i=v.text.length-1;i>=0;i--){
+   const entries=Array.isArray(v.text[i])?v.text[i]:[v.text[i]]
+   const j=entries.findLastIndex(t=>typeof t==='string'&&letters(t))
+   if(j<0)continue
+   const ws=matchingSuffix(entries[j],slots)
+   if(!ws)return
+   const id=100000+index
+   for(const w of slots){w.seg=id;w.sub=0}
+   found.set(id,{kind,ws,prev,seg:i,name:names[kind],url:v.url+':'+(i+1)+':'+(j+1),version:v.versionTitle})
+   return
+  }
+ }))
+ return found
+}
+function compose(d,texts,names,openings=new Map()){
+ carryLinks=openings
  // Column captions in the running title are not slots for Sefaria words.
  const head=d.lines.find(l=>l.kind==='header'&&l.words.some(w=>w.t==='פרק'))
  if(head)for(const l of d.lines){
@@ -364,10 +431,20 @@ function compose(d,texts,names){
     if(last&&last.id===id&&last.dh===dh&&last.size===size&&last.left-w.x1<size*.85){
      last.left=Math.min(w.x0,last.left)
     }else{
-     last={id,line,seg,sub,size,dh,right:w.x1,left:w.x0}
+     last={id,line,seg,sub,size,dh,right:w.x1,left:w.x0,anchors:[]}
      groups.get(id).push(last)
     }
+    last.anchors.push(w)
    }
+  }
+  for(const [id,c] of openings){
+   if(c.kind!==kind)continue
+   const rows=groups.get(id+'.0')
+   if(!rows?.length)continue
+   distribute(rows,c.ws);groups.delete(id+'.0');placed++
+   const link=document.createElement('a')
+   link.href=c.url;link.textContent=c.name+' · suite de '+c.prev+' · '+c.version
+   sources.append(link)
   }
   if(!v){if(groups.size)failed.push(name);continue}
   const link=document.createElement('a')
@@ -388,6 +465,14 @@ function compose(d,texts,names){
      groups.delete(id)
      placed++
     }else{
+     // A long final comment may continue on the following amud.
+     // Match the printed opening backwards, excluding its catchword.
+     if(kind!=='gemara'&&usable?.length&&rows.at(-1).line===lines.at(-1)){
+      const prefix=matchingSuffix(ws.slice().reverse().join(' '),usable.flatMap(row=>row.anchors).reverse())
+      if(prefix&&prefix.length<ws.length&&widths(prefix).at(-1)*.245<=capacity){
+       distribute(usable,prefix.reverse());groups.delete(id);placed++
+      }
+     }
      const p=document.createElement('p')
      p.dir='rtl';p.lang='he'
      p.textContent=(labels[name]||name)+' '+(seg+1)+(kind==='gemara'?'':'.'+(sub+1))+' · '+ws.join(' ')
@@ -451,7 +536,7 @@ function render(d){
    if(k!=='header'&&Number.isInteger(w.seg)&&w.seg>=0){
     const key=[k,w.seg,w.sub||0].join('-')
     if(!groups.has(key)){
-     const g=svgNode('g',{class:names[k]==='Ran'?'ran':k,'data-seg':w.seg,tabindex:0,role:'button','aria-label':(labels[names[k]]||names[k])+' '+(w.seg+1)+' '+w.t},svg)
+     const g=svgNode('g',{class:names[k]==='Ran'?'ran':k,'data-seg':w.seg,tabindex:0,role:'button','aria-label':(labels[names[k]]||names[k])+' '+(carryLinks.get(w.seg)?.prev||w.seg+1)+' '+w.t},svg)
      if(comment)g.dataset.key=key
      groups.set(key,g)
     }
@@ -505,10 +590,10 @@ async function load(){
   if(id!==request)return
   if(!d)throw Error('Missing layout')
   const names={...editions,...d.names}
-  const [g,r,t,alt]=await Promise.all([gemara,...['rashi','tosafot'].map(k=>
-   d.lines.some(l=>l.kind===k&&l.words.some(w=>w.seg>=0))?fetchText(names[k],ref,signal):null),parallelData])
+  const [g,r,t,alt,openings]=await Promise.all([gemara,...['rashi','tosafot'].map(k=>
+   d.lines.some(l=>l.kind===k&&l.words.some(w=>w.seg>=0))?fetchText(names[k],ref,signal):null),parallelData,recoverOpening(d,names,name,page,signal)])
   if(id!==request)return
-  if(!compose(d,{gemara:g,rashi:r,tosafot:t},names))throw Error('Missing text')
+  if(!compose(d,{gemara:g,rashi:r,tosafot:t},names,openings))throw Error('Missing text')
   const link=document.createElement('a')
   link.href=$('source').href;link.textContent=compareText(d,alt,ref)
   $('audit').replaceChildren(link)
@@ -516,7 +601,14 @@ async function load(){
   if(id!==request)return
   tunePage(d)
   typeset(d)
-  render(d);msg.classList.add("idle");msg.textContent=hint;return
+  render(d);msg.classList.add("idle");msg.textContent=hint
+  const anchor=location.hash.match(/^#seg-(\d+)$/)
+  if(anchor){
+   const seg=String(+anchor[1]-1)
+   const g=sheet.querySelector('.gemara[data-seg="'+seg+'"]')
+   if(g){select(seg);g.scrollIntoView({block:'center'})}
+  }
+  return
  }catch(error){if(id!==request)return;console.warn(error)}
  msg.textContent='Amoud indisponible. '
  const retry=document.createElement('button');retry.textContent='Réessayer';retry.onclick=load;msg.append(retry)
