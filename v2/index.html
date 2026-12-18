@@ -123,8 +123,12 @@ function render(d){
    const height=comment?body*size/l.size:size
    // Keep the original word widths and hit areas while centering the glyphs.
    const bodyScale=comment && ['Rashi','Tosafot'].includes(names[k]) ? .92 : 1
-   const scale=bodyScale*(comment && w.dh && !w.mark ? 1.10 : 1)
-   const baseline=l.y-(w.up||0)-height*(1-scale)*.34
+   // Median letter heights in Mekorot: Rashi 0.721em, Vilna Bold 0.540em.
+   // Target 12% more visible height, keeping the optical centers aligned.
+   const dh=comment && w.dh && !w.mark && !w.up
+   const scale=bodyScale*(dh ? 1.12*.721/.540 : 1)
+   const baseline=l.y-(w.up||0)-height*(1-bodyScale)*.34
+     +(dh ? height*(scale*.268-bodyScale*.333) : 0)
    printWord(ink,w,baseline,height*scale,comment&&!w.dh?'script':'',k==='header'||w.dh)
   }
   for(const {key,left,right,size} of runs){
