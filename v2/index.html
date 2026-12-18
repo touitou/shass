@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>ש״ס · Green</title>
+<style>
+@font-face{font-family:Vilna;font-weight:400;src:url("https://cdn.jsdelivr.net/gh/danilevy9-coder/Daf@4056cbd0a0f3990c55f140a6503235bcce2326f8/public/fonts/Mekorot-Vilna.ttf");font-display:swap}
+@font-face{font-family:Vilna;font-weight:700;src:url("https://cdn.jsdelivr.net/gh/danilevy9-coder/Daf@4056cbd0a0f3990c55f140a6503235bcce2326f8/public/fonts/Mekorot-Vilna-Bold.ttf");font-display:swap}
+@font-face{font-family:Rashi;font-weight:400;src:url("https://cdn.jsdelivr.net/gh/danilevy9-coder/Daf@4056cbd0a0f3990c55f140a6503235bcce2326f8/public/fonts/Mekorot-Rashi.ttf");font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:#eef1ed;color:#153c34;font:14px system-ui}
+header{position:sticky;top:0;background:#fffffc;box-shadow:0 1px 5px #153c341a;z-index:1}
+nav,section,footer{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:8px}
+nav{background:#153c34;color:white}strong{margin-right:12px;letter-spacing:2px;font-size:12px}
+button,select,a{color:inherit;font:inherit;cursor:pointer}button,select{background:#fff;color:#153c34;border:1px solid #dde4db;border-radius:7px;height:34px;padding:0 10px;font-weight:600}
+button:hover,button:focus-visible{background:#dcf5e6}button:disabled{opacity:.45}
+select{font-size:17px}nav a{margin-left:10px}section{font-size:13px}section span{border-radius:5px;padding:3px 8px;font-size:15px}
+.gemara{--c:#ffe79b}.rashi{--c:#ace9ca}.tosafot{--c:#bbdcff}.ran{--c:#e2cbff}
+span{background:var(--c)}main{overflow:auto;height:calc(100dvh - var(--head,100px));padding:12px}
+svg{display:block;background:#fffefa;margin:auto;box-shadow:0 3px 18px #13372b17;border-radius:4px}
+text{pointer-events:none;fill:#191916;font-family:Vilna,serif}.script{font-family:Rashi,serif}
+rect{fill:transparent;cursor:pointer}g[tabindex]{outline:none}g.on rect{fill:var(--c);opacity:.77}g:focus-visible rect{stroke:#896c36;stroke-width:.5}
+footer{font-size:12px;gap:15px}output{display:block;text-align:center;padding:4px 8px 9px;font-size:13px}
+@media(max-width:600px){nav,section{gap:4px;padding:5px 2px}strong{font-size:10px;margin:0}button,select{padding:0 6px}nav a{margin:0;font-size:12px}main{padding:4px}section span{padding:2px 5px}}
+</style>
+<header><nav><strong>● GREEN</strong>
+<button id="prev" aria-label="Amoud précédent">‹</button>
+<select id="book" dir="rtl" aria-label="Massékhet"></select><select id="leaf" aria-label="Amoud"></select>
+<button id="next" aria-label="Amoud suivant">›</button><a href="../">Blue ↗</a></nav>
+<section><span class="gemara">גמרא</span><span id="inner" class="rashi"></span><span id="outer" class="tosafot"></span>
+<button id="minus" aria-label="Réduire">−</button><button id="fit" title="Ajuster">100%</button><button id="plus" aria-label="Agrandir">+</button><button id="clear">Effacer</button></section>
+<output id="status" aria-live="polite"></output></header>
+<main><div id="sheet" lang="he"></div>
+<footer><a href="https://github.com/davidross01/gemara-daf-data">Gemara Blocks · données Vilna</a><a href="https://github.com/danilevy9-coder/Daf">Daf · polices Mekorot</a><a id="source">Sefaria</a></footer></main>
+<script>
+const catalog=[["Arakhin","ערכין",65],["Avodah Zarah","עבודה זרה",150],["Bava Batra","בבא בתרא",350],["Bava Kamma","בבא קמא",236],["Bava Metzia","בבא מציעא",235],["Beitzah","ביצה",78],["Bekhorot","בכורות",119],["Berakhot","ברכות",125],["Chagigah","חגיגה",51],["Chullin","חולין",281],["Eruvin","עירובין",207],["Gittin","גיטין",178],["Horayot","הוריות",25],["Keritot","כריתות",54],["Ketubot","כתובות",222],["Kiddushin","קידושין",162],["Makkot","מכות",46],["Megillah","מגילה",61],["Meilah","מעילה",41],["Menachot","מנחות",217],["Moed Katan","מועד קטן",55],["Nazir","נזיר",130],["Nedarim","נדרים",180],["Niddah","נידה",143],["Pesachim","פסחים",240],["Rosh Hashanah","ראש השנה",67],["Sanhedrin","סנהדרין",224],["Shabbat","שבת",312],["Shevuot","שבועות",96],["Sotah","סוטה",96],["Sukkah","סוכה",110],["Taanit","תענית",59],["Temurah","תמורה",65],["Yevamot","יבמות",242],["Yoma","יומא",173],["Zevachim","זבחים",238]]
+const $=id=>document.getElementById(id),book=$('book'),leaf=$('leaf'),sheet=$('sheet'),msg=$('status'),main=document.querySelector('main')
+const rev='847dfe4227bb6a4a347d307fa8fc57e4fb3cb9bd'
+const roots=['https://raw.githubusercontent.com/davidross01/gemara-daf-data/'+rev+'/','https://cdn.jsdelivr.net/gh/davidross01/gemara-daf-data@'+rev+'/']
+const labels={Rashi:'רש״י',Tosafot:'תוספות',Ran:'ר״ן',Rashbam:'רשב״ם',Gemara:'גמרא'}
+let zoom=1,request=0,selected=null
+const hint='Clique sur la Guemara ou un commentaire pour voir les passages liés.'
+new ResizeObserver(([e])=>document.body.style.setProperty('--head',e.target.offsetHeight+'px')).observe(document.querySelector('header'))
+for(const [id,name] of catalog)book.add(new Option(name,id))
+function pages(){
+ leaf.replaceChildren()
+ for(let i=0;i<catalog[book.selectedIndex][2];i++)leaf.add(new Option((2+(i>>1))+(i%2?'b':'a')))
+}
+function resize(z){
+ zoom=Math.min(4,Math.max(.6,z))
+ sheet.style.width=Math.round(zoom*100)+'%'
+ sheet.style.maxWidth=Math.round(zoom*900)+'px'
+ sheet.style.margin='auto'
+ $('fit').textContent=Math.round(zoom*100)+'%'
+}
+function select(seg){
+ sheet.querySelectorAll('.on').forEach(g=>g.classList.remove('on'))
+ selected=seg===selected?null:seg
+ if(selected==null){msg.textContent=hint;return}
+ const counts=new Set()
+ for(const g of sheet.querySelectorAll('[data-seg="'+selected+'"]')){
+  g.classList.add('on')
+  if(g.dataset.key)counts.add(g.dataset.key)
+ }
+ msg.textContent='Segment '+(+selected+1)+' · '+counts.size+' commentaire'+(counts.size===1?'':'s')+' sur cet amoud'
+}
+function svgNode(type,attrs,parent){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',type)
+ for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
+ parent.append(el)
+ return el
+}
+function render(d){
+ const b=d.box,root=document.createDocumentFragment()
+ const svg=svgNode('svg',{viewBox:[b.x0-8,b.y0-5,b.x1-b.x0+16,b.y1-b.y0+18].join(' '),direction:'rtl',width:'100%'},root)
+ const names={gemara:'Gemara',rashi:'Rashi',tosafot:'Tosafot',...d.names}
+ for(const [id,k] of [['inner','rashi'],['outer','tosafot']]){
+  $(id).textContent=labels[names[k]]||names[k]
+  $(id).className=names[k]==='Ran'?'ran':k
+  $(id).hidden=!d.lines.some(l=>l.kind===k)
+ }
+ const groups=new Map(),ink=svgNode('g',{},svg)
+ for(const l of d.lines){
+  const k=l.kind,comment=k==='rashi'||k==='tosafot'
+  for(const w of l.words){
+   const size=w.z||l.size,width=w.x1-w.x0
+   if(width<=0)continue
+   if(k!=='header'&&Number.isInteger(w.seg)&&w.seg>=0){
+    const key=[k,w.seg,w.sub||0].join('-')
+    if(!groups.has(key)){
+     const g=svgNode('g',{class:names[k]==='Ran'?'ran':k,'data-seg':w.seg,tabindex:0,role:'button','aria-label':(labels[names[k]]||names[k])+' '+(w.seg+1)+' '+w.t},svg)
+     if(comment)g.dataset.key=key
+     groups.set(key,g)
+    }
+    svgNode('rect',{x:w.x0-.45,y:l.y-size*.78,width:width+.9,height:size*.97,rx:.7},groups.get(key))
+   }
+   svgNode('text',{x:w.x1,y:l.y,'font-size':size,class:comment&&!w.dh?'script':'','font-weight':k==='header'||w.dh?700:400,textLength:width,lengthAdjust:'spacingAndGlyphs'},ink).textContent=w.t
+  }
+ }
+ svg.append(ink)
+ if(!groups.size)throw Error()
+ sheet.replaceChildren(root)
+}
+async function load(){
+ const id=++request,ref=book.value+'.'+leaf.value
+ selected=null;sheet.replaceChildren();main.scrollTo(0,0)
+ $('prev').disabled=leaf.selectedIndex===0
+ $('next').disabled=leaf.selectedIndex===leaf.length-1
+ $('source').href='https://www.sefaria.org/'+ref.replaceAll(' ','_')
+ document.title=ref+' · Green'
+ msg.textContent='Chargement de '+ref+'…'
+ for(const base of roots){
+  try{
+   const res=await fetch(base+encodeURIComponent(book.value)+'/'+leaf.value+'.json',{signal:AbortSignal.timeout(12000)})
+   if(!res.ok)continue
+   const data=await res.json()
+   if(id!==request)return
+   if(data.ref!==ref||!data.daf)continue
+   render(data.daf);msg.textContent=hint;return
+  }catch{if(id!==request)return}
+ }
+ msg.textContent='Amoud indisponible. '
+ const retry=document.createElement('button');retry.textContent='Réessayer';retry.onclick=load;msg.append(retry)
+}
+function route(){
+ const ref=new URLSearchParams(location.search).get('daf')||'Nazir.22b'
+ const [name,page]=ref.split('.')
+ book.value=name.replaceAll('_',' ')
+ if(book.selectedIndex<0)book.value='Nazir'
+ pages();leaf.value=page
+ if(leaf.selectedIndex<0)leaf.selectedIndex=0
+ load()
+}
+function go(){
+ history.pushState(null,'','?daf='+book.value.replaceAll(' ','_')+'.'+leaf.value)
+ load()
+}
+book.onchange=()=>{pages();go()};leaf.onchange=go
+$('prev').onclick=()=>{leaf.selectedIndex--;go()}
+$('next').onclick=()=>{leaf.selectedIndex++;go()}
+$('fit').onclick=()=>resize(1)
+$('plus').onclick=()=>resize(zoom+.2)
+$('minus').onclick=()=>resize(zoom-.2)
+$('clear').onclick=()=>select(null)
+sheet.onclick=e=>select(e.target.closest('[data-seg]')?.dataset.seg??null)
+document.onkeydown=e=>{
+ if(e.key==='Escape')select(null)
+ if(e.target.dataset.seg&&['Enter',' '].includes(e.key)){e.preventDefault();select(e.target.dataset.seg)}
+}
+window.onpopstate=route
+resize(1);route()
+</script></html>
