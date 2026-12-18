@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s), main=$('main'), paper=$('article'), layer=
 const ns=layer.namespaceURI
 const getMap=name=>fetch(name+'.json').then(r=>r.json())
 const query=new URLSearchParams(location.search)
-const titles={'Nazir.22':'נזיר כב','Kiddushin.18':'קידושין יח','Kiddushin.19':'קידושין יט','Arakhin.30':'ערכין ל'}
+const titles={'Nazir.22':'נזיר כב','Kiddushin.18':'קידושין יח','Kiddushin.19':'קידושין יט','Arakhin.30':'ערכין ל','Arakhin.31':'ערכין לא'}
 const requested=query.get('daf')||'22a'
 const prefix=requested.slice(0,-1)
 const key=Object.hasOwn(titles,prefix)?prefix:'Nazir.22'
@@ -19,7 +19,7 @@ if(!standard){
  for(const el of [$('#edition').parentNode,$('.import'),$('#info'),$('#pdf'),$('#dafyomi'),$('a[href*="archive.org"]')])el.style.display='none'
 }
 const nav=$('#other')
-for(const [id,part] of [['Nazir.22','a'],['Nazir.22','b'],['Arakhin.30','a'],['Arakhin.30','b'],['Kiddushin.19','a'],['Kiddushin.18','b']]){
+for(const [id,part] of [['Nazir.22','a'],['Nazir.22','b'],['Arakhin.30','a'],['Arakhin.30','b'],['Arakhin.31','a'],['Arakhin.31','b'],['Kiddushin.19','a'],['Kiddushin.18','b']]){
  if(id===key)continue
  const link=document.createElement('a')
  link.dir='rtl'
