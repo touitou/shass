@@ -7,7 +7,7 @@ def test_daily():
         for width in [1280,390,820]:
             p=b.new_page(viewport={'width':width,'height':860},has_touch=width<1000)
             p.set_default_timeout(6500)
-            for name,num in [('Arakhin.31a',39),('Arakhin.31b',49),('Arakhin.30a',50),('Arakhin.30b',50),('Kiddushin.19a',40),('Kiddushin.18b',34),('22a',15),('22b',31)]:
+            for name,num in [('Arakhin.32a',31),('Arakhin.32b',45),('Arakhin.31a',39),('Arakhin.31b',49),('Arakhin.30a',50),('Arakhin.30b',50),('Kiddushin.19a',40),('Kiddushin.18b',34),('22a',15),('22b',31)]:
                 p.goto(os.getenv('SITE','http://localhost:8080/')+'?daf='+name)
                 p.wait_for_function('document.querySelector("img").naturalWidth===2760')
                 assert p.locator('g').count()==num
