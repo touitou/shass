@@ -2,10 +2,22 @@ const $=s=>document.querySelector(s), main=$('main'), paper=$('article'), layer=
 const ns=layer.namespaceURI
 const getMap=name=>fetch(name+'.json'+(name==='kiddushin19'?'?v=2':'')).then(r=>r.json())
 const query=new URLSearchParams(location.search)
-const titles={'Nazir.22':'נזיר כב','Kiddushin.18':'קידושין יח','Kiddushin.19':'קידושין יט','Arakhin.30':'ערכין ל','Arakhin.31':'ערכין לא','Arakhin.32':'ערכין לב','Arakhin.33':'ערכין לג','Arakhin.34':'ערכין לד','Kiddushin.20':'קידושין כ','Nazir.23':'נזיר כג'}
+const titles={'Nazir.22':'נזיר כב','Kiddushin.18':'קידושין יח','Kiddushin.19':'קידושין יט','Temurah.6':'תמורה ו','Arakhin.32':'ערכין לב','Arakhin.33':'ערכין לג','Arakhin.34':'ערכין לד','Kiddushin.20':'קידושין כ','Nazir.23':'נזיר כג'}
 const requested=query.get('daf')||'22a'
 const prefix=requested.slice(0,-1)
-const key=Object.hasOwn(titles,prefix)?prefix:'Nazir.22'
+const key=prefix==='22'?'Nazir.22':prefix
+if(!Object.hasOwn(titles,key)||!/[ab]$/.test(requested)){
+ document.documentElement.lang='fr'
+ document.title='Page expirée · ש״ס'
+ const notice=document.createElement('p'),home=document.createElement('a')
+ notice.style.cssText='margin:3rem auto;padding:1.5rem;max-width:30rem;background:white'
+ notice.textContent='Cette page a expiré ou n’est pas disponible. '
+ home.href='./'
+ home.textContent='Retour au lecteur'
+ notice.append(home)
+ document.body.replaceChildren(notice)
+ throw new Error('Page indisponible')
+}
 const [book,daf]=key.split('.')
 const standard=key==='Nazir.22'
 const stem=book.toLowerCase()+daf
@@ -19,7 +31,7 @@ if(!standard){
  for(const el of [$('#edition').parentNode,$('.import'),$('#info'),$('#pdf'),$('#dafyomi'),$('a[href*="archive.org"]')])el.style.display='none'
 }
 const nav=$('#other')
-for(const [id,part] of [['Nazir.22','a'],['Nazir.22','b'],['Arakhin.30','a'],['Arakhin.30','b'],['Arakhin.31','a'],['Arakhin.31','b'],['Arakhin.32','a'],['Arakhin.32','b'],['Arakhin.33','a'],['Arakhin.33','b'],['Arakhin.34','a'],['Kiddushin.20','a'],['Nazir.23','a'],['Nazir.23','b'],['Kiddushin.19','a'],['Kiddushin.19','b'],['Kiddushin.18','b']]){
+for(const [id,part] of [['Nazir.22','a'],['Nazir.22','b'],['Temurah.6','a'],['Temurah.6','b'],['Arakhin.32','a'],['Arakhin.32','b'],['Arakhin.33','a'],['Arakhin.33','b'],['Arakhin.34','a'],['Kiddushin.20','a'],['Nazir.23','a'],['Nazir.23','b'],['Kiddushin.19','a'],['Kiddushin.19','b'],['Kiddushin.18','b']]){
  if(id===key)continue
  const link=document.createElement('a')
  link.dir='rtl'
