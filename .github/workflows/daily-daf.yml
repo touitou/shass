@@ -1,0 +1,46 @@
+name: Daf quotidien
+on:
+  schedule:
+    # 08:10 UTC = 03:10 à Montréal l'hiver, 04:10 l'été : avant l'étude du matin
+    - cron: "10 8 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Date à générer (AAAA-MM-JJ, vide = aujourd’hui à Montréal)'
+        type: string
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: daily-daf
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dépendances
+        run: |
+          pip install playwright pillow
+          playwright install --with-deps chromium
+      - name: Générer les dafim du jour
+        env:
+          DAF_DATE: ${{ inputs.date }}
+        run: |
+          if [ -n "$DAF_DATE" ]; then
+            python generator/daily.py --repo . --date "$DAF_DATE"
+          else
+            python generator/daily.py --repo .
+          fi
+      - name: Publier si nouveau
+        run: |
+          git config user.name "shass-generator"
+          git config user.email "actions@github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Daf du jour $(TZ=America/Toronto date +%F)"
+          git push
