@@ -65,16 +65,17 @@ def render_page(book, daf, side, outdir):
     css = css.replace("url(/fonts/", "url(.cache/")
     root = extract_root(html)
     work = Path(__file__).parent
-    # Compactage (27 déc 2026, « blancs bizarres ») : le CSS talmud.dev
-    # justifie chaque ligne imprimée (<br class=daf-pl>) sur toute la
-    # largeur de colonne ; les lignes courtes sont étirées avec de
-    # grands blancs entre mots (remplissage médian ~83 %). On aligne à
-    # droite (sens RTL) sans étirement et on retire le word-spacing
-    # négatif du mode imprimé. Les boîtes sont mesurées après coup dans
-    # le DOM, donc la cartographie suit exactement le nouveau rendu.
-    # NB : garder le word-spacing négatif du mode imprimé, sinon les
-    # lignes imprimées débordent et la page s'allonge de ~20 %.
-    compact = ".daf-root .daf-text{text-align:right;text-align-last:right}"
+    # « Blancs bizarres » (27 déc 2026) : les <br class=daf-pl> de
+    # talmud.dev pré-découpent les lignes pour une autre largeur et la
+    # justification étire chaque ligne courte avec d'énormes blancs
+    # entre mots, Guemara comprise (surtout amud bet). On retire ces
+    # <br> et on laisse le texte refluer naturellement en justifié
+    # dans les colonnes (espacement normal type Vilna). Les boîtes
+    # sont mesurées après coup dans le DOM, donc la cartographie suit
+    # exactement le nouveau rendu.
+    root = re.sub(r'<br class="daf-pl">', ' ', root)
+    compact = (".daf-root .daf-text{text-align:justify;"
+               "text-align-last:right}")
     doc = ("<!doctype html><html><head><meta charset=utf-8><style>"
            "body{margin:0;background:#f8f5ee}#page{padding:16px;background:#f8f5ee;width:fit-content}" + css + compact +
            "</style></head><body><div id=page>" + root + "</div></body></html>")
@@ -87,7 +88,8 @@ def render_page(book, daf, side, outdir):
         p = b.new_page(viewport={"width": 700, "height": 1600},
                        device_scale_factor=5)
         p.goto(tmp.as_uri())
-        p.wait_for_timeout(1200)
+        p.evaluate("async () => { await document.fonts.ready; }")
+        p.wait_for_timeout(300)
         # La hauteur précalculée par talmud.dev peut être plus courte que
         # le texte réel (Temurah 8b : Rachi débordait de ~25 px et était
         # coupé en bas). Étendre la page jusqu'au dernier mot avant de
