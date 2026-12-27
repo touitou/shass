@@ -6,6 +6,12 @@ on:
   workflow_dispatch:
     inputs:
       date:
+        description: "Date à générer (AAAA-MM-JJ, vide = aujourd'hui)"
+        type: string
+        required: false
+        default: ""
+    inputs:
+      date:
         description: 'Date à générer (AAAA-MM-JJ, vide = aujourd’hui à Montréal)'
         type: string
         required: false
