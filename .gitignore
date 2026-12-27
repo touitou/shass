@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 candidate.json
 .venv/
+generator/.cache/
+generator/.render.html
