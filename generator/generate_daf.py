@@ -91,23 +91,41 @@ def render_page(book, daf, side, outdir):
     # site et on étire la géométrie verticale précalculée du même
     # ordre (le texte prend plus de lignes), sinon les couches se
     # chevauchent. Largeur et colonnes inchangées.
+    # Jonathan, 27 déc : sur la capture comparative, Temurah 7 paraît
+    # plus espacé entre les lignes que le 8 généré. Mesure sur l'encre
+    # des images (autocorrélation du profil de lignes) : pas de ligne
+    # déjà identique, Guemara 17 px et côtés 14 px des deux côtés,
+    # mais hauteur d'encre latérale médiane ~12,8-13,6 px générée
+    # contre ~11,8-13,2 px sur Temurah 7, donc blanc interligne plus
+    # petit. Interligne latéral monté à 15 px pour retrouver le même
+    # blanc visible, géométrie verticale étirée en proportion
+    # (x1,45 au lieu de x1,35) pour éviter tout chevauchement en bas.
     def _scale_root(m):
         style = m.group(0)
         repl = {"--daf-font-size-main": "16px",
                 "--daf-line-height-main": "17px",
                 "--daf-font-size-side": "10.34px",
-                "--daf-line-height-side": "14px"}
+                "--daf-line-height-side": "15px"}
         for k, v in repl.items():
             style = re.sub(re.escape(k) + r": [0-9.]+px", f"{k}: {v}", style)
         for k in ("--daf-start", "--daf-inner", "--daf-outer",
-                  "--daf-main-start", "--daf-main-inner",
+                  "--daf-main-inner",
                   "--daf-main-outer", "--daf-inner-end",
                   "--daf-outer-end"):
             style = re.sub(re.escape(k) + r": ([0-9.]+)px",
-                           lambda mm: f"{k}: {float(mm.group(1)) * 1.35:.2f}px",
+                           lambda mm: f"{k}: {float(mm.group(1)) * 1.45:.2f}px",
                            style)
+        # Première ligne de Guemara : sur les pages du site (Temurah 7
+        # mesuré 27 déc 2026), elle commence à 85,7 px du haut de
+        # l'image (padding 16 inclus), presque toujours. Étirer
+        # --daf-main-start x1,45 la descendait à 106,5 px sur
+        # Temurah 8b, Jonathan l'a signalé. On le fixe à 69,86 px,
+        # ce qui replace la première ligne à 85,7 px ; le bloc
+        # supérieur des mefarchim fait environ 5 lignes latérales.
+        style = re.sub(r"--daf-main-start: [0-9.]+px",
+                       "--daf-main-start: 69.86px", style)
         style = re.sub(r"height: ([0-9.]+)px",
-                       lambda mm: f"height: {float(mm.group(1)) * 1.35:.2f}px",
+                       lambda mm: f"height: {float(mm.group(1)) * 1.45:.2f}px",
                        style, count=1)
         return style
     root = re.sub(r'style="[^"]*"', _scale_root, root, count=1)
