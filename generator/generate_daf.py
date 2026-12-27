@@ -65,8 +65,18 @@ def render_page(book, daf, side, outdir):
     css = css.replace("url(/fonts/", "url(.cache/")
     root = extract_root(html)
     work = Path(__file__).parent
+    # Compactage (27 déc 2026, « blancs bizarres ») : le CSS talmud.dev
+    # justifie chaque ligne imprimée (<br class=daf-pl>) sur toute la
+    # largeur de colonne ; les lignes courtes sont étirées avec de
+    # grands blancs entre mots (remplissage médian ~83 %). On aligne à
+    # droite (sens RTL) sans étirement et on retire le word-spacing
+    # négatif du mode imprimé. Les boîtes sont mesurées après coup dans
+    # le DOM, donc la cartographie suit exactement le nouveau rendu.
+    # NB : garder le word-spacing négatif du mode imprimé, sinon les
+    # lignes imprimées débordent et la page s'allonge de ~20 %.
+    compact = ".daf-root .daf-text{text-align:right;text-align-last:right}"
     doc = ("<!doctype html><html><head><meta charset=utf-8><style>"
-           "body{margin:0;background:#f8f5ee}#page{padding:16px;background:#f8f5ee;width:fit-content}" + css +
+           "body{margin:0;background:#f8f5ee}#page{padding:16px;background:#f8f5ee;width:fit-content}" + css + compact +
            "</style></head><body><div id=page>" + root + "</div></body></html>")
     tmp = work / ".render.html"
     tmp.write_text(doc, encoding="utf-8")
@@ -78,6 +88,18 @@ def render_page(book, daf, side, outdir):
                        device_scale_factor=5)
         p.goto(tmp.as_uri())
         p.wait_for_timeout(1200)
+        # La hauteur précalculée par talmud.dev peut être plus courte que
+        # le texte réel (Temurah 8b : Rachi débordait de ~25 px et était
+        # coupé en bas). Étendre la page jusqu'au dernier mot avant de
+        # mesurer, pour ne rien perdre.
+        p.evaluate("""() => {
+          const page = document.querySelector('#page');
+          const R = page.getBoundingClientRect();
+          let bottom = R.bottom;
+          for (const w of document.querySelectorAll('.daf-word'))
+            bottom = Math.max(bottom, w.getBoundingClientRect().bottom);
+          if (bottom > R.bottom) page.style.height = (bottom - R.top + 16) + 'px';
+        }""")
         data = p.evaluate("""() => {
           const root = document.querySelector('#page');
           const R = root.getBoundingClientRect();
