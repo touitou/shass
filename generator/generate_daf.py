@@ -68,19 +68,27 @@ def render_page(book, daf, side, outdir):
     # « Blancs bizarres » (27 déc 2026) : les <br class=daf-pl> de
     # talmud.dev pré-découpent les lignes pour une autre largeur et la
     # justification étire chaque ligne avec d'énormes blancs entre
-    # mots, Guemara comprise (surtout amud bet). Jonathan refuse
-    # l'écartement, même après reflow justifié : pas de justification
-    # du tout. On retire ces <br>, le texte reflue en aligné à droite
-    # (bord gauche libre, espacement naturel des mots) dans les trois
-    # colonnes. Les boîtes sont mesurées après coup dans le DOM, donc
-    # la cartographie suit exactement le nouveau rendu.
+    # mots, Guemara comprise. Jonathan veut justifié des deux côtés
+    # comme un daf Vilna, écartement minimal (l'aligné à droite a été
+    # refusé). On retire ces <br>, le texte reflue, et la justification
+    # se fait en inter-caractères : le mou de chaque ligne se répartit
+    # entre les lettres au lieu d'écarter les mots, comme la
+    # composition Vilna. Mesuré sur Temurah 8b : écarts entre mots
+    # médians Guemara 2,3 px, Rachi 0,2, Tosfot 0,3, max 3,0, contre
+    # 3,3/0,8/1,8 médians et max 6,5/7,1/5,6 en justifié classique.
+    # Pas de word-spacing ajouté : dès 0,02em le texte déborde la
+    # géométrie précalculée et les couches se chevauchent en bas.
+    # et les variantes police réduite ou page élargie cassent la
+    # géométrie précalculée des colonnes (blancs en bas de page).
+    # Les boîtes sont mesurées après coup dans le DOM, donc la
+    # cartographie suit exactement le nouveau rendu.
     root = re.sub(r'<br class="daf-pl">', ' ', root)
-    compact = (".daf-root.daf-printed .daf-text,"
+    compact = (".daf-root.daf-printed .daf-text"
+               "{text-align:justify;text-align-last:right}"
                ".daf-root.daf-printed .daf-main .daf-text,"
                ".daf-root.daf-printed .daf-inner .daf-text,"
                ".daf-root.daf-printed .daf-outer .daf-text"
-               "{text-align:right;text-align-last:right;"
-               "word-spacing:normal}")
+               "{text-justify:inter-character}")
     doc = ("<!doctype html><html><head><meta charset=utf-8><style>"
            "body{margin:0;background:#f8f5ee}#page{padding:16px;background:#f8f5ee;width:fit-content}" + css + compact +
            "</style></head><body><div id=page>" + root + "</div></body></html>")
