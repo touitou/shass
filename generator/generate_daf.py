@@ -67,15 +67,20 @@ def render_page(book, daf, side, outdir):
     work = Path(__file__).parent
     # « Blancs bizarres » (27 déc 2026) : les <br class=daf-pl> de
     # talmud.dev pré-découpent les lignes pour une autre largeur et la
-    # justification étire chaque ligne courte avec d'énormes blancs
-    # entre mots, Guemara comprise (surtout amud bet). On retire ces
-    # <br> et on laisse le texte refluer naturellement en justifié
-    # dans les colonnes (espacement normal type Vilna). Les boîtes
-    # sont mesurées après coup dans le DOM, donc la cartographie suit
-    # exactement le nouveau rendu.
+    # justification étire chaque ligne avec d'énormes blancs entre
+    # mots, Guemara comprise (surtout amud bet). Jonathan refuse
+    # l'écartement, même après reflow justifié : pas de justification
+    # du tout. On retire ces <br>, le texte reflue en aligné à droite
+    # (bord gauche libre, espacement naturel des mots) dans les trois
+    # colonnes. Les boîtes sont mesurées après coup dans le DOM, donc
+    # la cartographie suit exactement le nouveau rendu.
     root = re.sub(r'<br class="daf-pl">', ' ', root)
-    compact = (".daf-root .daf-text{text-align:justify;"
-               "text-align-last:right}")
+    compact = (".daf-root.daf-printed .daf-text,"
+               ".daf-root.daf-printed .daf-main .daf-text,"
+               ".daf-root.daf-printed .daf-inner .daf-text,"
+               ".daf-root.daf-printed .daf-outer .daf-text"
+               "{text-align:right;text-align-last:right;"
+               "word-spacing:normal}")
     doc = ("<!doctype html><html><head><meta charset=utf-8><style>"
            "body{margin:0;background:#f8f5ee}#page{padding:16px;background:#f8f5ee;width:fit-content}" + css + compact +
            "</style></head><body><div id=page>" + root + "</div></body></html>")

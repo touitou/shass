@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{margin:0;background:#eae7df;color:#29372f;font:15px system-ui;--g:#ffde06;--r:#40e37e;--t:#48aaff;--ran:#be81ff;--rg:#ff9035}
+body{margin:0;background:#eae7df;color:#29372f;font:15px system-ui;--g:#ffde06;--r:#40e37e;--t:#ff5a5a;--ran:#be81ff;--rg:#ff9035}
 header{position:sticky;top:0;z-index:2;background:#fffef9f5;border-bottom:1px solid #dad7ce}
 nav,.pair,button{display:flex;align-items:center;justify-content:center}
 nav{height:54px;max-width:1060px;margin:auto;padding:0 10px;gap:3px}
