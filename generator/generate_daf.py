@@ -83,6 +83,34 @@ def render_page(book, daf, side, outdir):
     # Les boîtes sont mesurées après coup dans le DOM, donc la
     # cartographie suit exactement le nouveau rendu.
     root = re.sub(r'<br class="daf-pl">', ' ', root)
+    # Police/interligne comme les pages existantes du site (Temurah 7,
+    # mesuré 27 déc 2026 sur temurah7.json/webp : Guemara interligne
+    # 17 px, hauteur de mot 17, Rachi/Tosfot interligne 14 px, mot 13,
+    # largeur 552 px ; talmud.dev sert 14/14,72 et 9,52/12,89).
+    # On monte les variables de police et d'interligne aux valeurs du
+    # site et on étire la géométrie verticale précalculée du même
+    # ordre (le texte prend plus de lignes), sinon les couches se
+    # chevauchent. Largeur et colonnes inchangées.
+    def _scale_root(m):
+        style = m.group(0)
+        repl = {"--daf-font-size-main": "16px",
+                "--daf-line-height-main": "17px",
+                "--daf-font-size-side": "10.34px",
+                "--daf-line-height-side": "14px"}
+        for k, v in repl.items():
+            style = re.sub(re.escape(k) + r": [0-9.]+px", f"{k}: {v}", style)
+        for k in ("--daf-start", "--daf-inner", "--daf-outer",
+                  "--daf-main-start", "--daf-main-inner",
+                  "--daf-main-outer", "--daf-inner-end",
+                  "--daf-outer-end"):
+            style = re.sub(re.escape(k) + r": ([0-9.]+)px",
+                           lambda mm: f"{k}: {float(mm.group(1)) * 1.35:.2f}px",
+                           style)
+        style = re.sub(r"height: ([0-9.]+)px",
+                       lambda mm: f"height: {float(mm.group(1)) * 1.35:.2f}px",
+                       style, count=1)
+        return style
+    root = re.sub(r'style="[^"]*"', _scale_root, root, count=1)
     compact = (".daf-root.daf-printed .daf-text"
                "{text-align:justify;text-align-last:right}"
                ".daf-root.daf-printed .daf-main .daf-text,"
