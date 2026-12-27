@@ -2,11 +2,11 @@ const $=s=>document.querySelector(s), main=$('main'), paper=$('article'), layer=
 const ns=layer.namespaceURI
 const getMap=name=>fetch(name+'.json'+(name==='kiddushin19'?'?v=2':'')).then(r=>r.json())
 const query=new URLSearchParams(location.search)
-const titles={"Kiddushin.19": "קידושין יט", "Temurah.6": "תמורה ו", "Arakhin.33": "ערכין לג", "Arakhin.34": "ערכין לד", "Kiddushin.20": "קידושין כ", "Nazir.23": "נזיר כג", "Temurah.7": "תמורה ז", "Kiddushin.21": "קידושין כא", "Kiddushin.22": "קידושין כב", "Nazir.24": "נזיר כד"}
+const titles={"Temurah.8": "תמורה ח", "Kiddushin.19": "קידושין יט", "Temurah.6": "תמורה ו", "Arakhin.33": "ערכין לג", "Arakhin.34": "ערכין לד", "Kiddushin.20": "קידושין כ", "Nazir.23": "נזיר כג", "Temurah.7": "תמורה ז", "Kiddushin.21": "קידושין כא", "Kiddushin.22": "קידושין כב", "Nazir.24": "נזיר כד"}
 const requested=query.get('daf')||'Temurah.7a'
 const prefix=requested.slice(0,-1)
 const key=prefix==='22'?'Nazir.22':prefix
-if(!["Kiddushin.21b", "Kiddushin.22a", "Nazir.24a", "Nazir.24b", "Temurah.7a", "Temurah.7b", "Arakhin.34a", "Kiddushin.20a", "Arakhin.33a", "Arakhin.33b", "Nazir.23a", "Nazir.23b", "Kiddushin.19b", "Temurah.6a", "Temurah.6b", "Kiddushin.19a"].includes(requested)||!Object.hasOwn(titles,key)||!/[ab]$/.test(requested)){
+if(!["Kiddushin.22b", "Temurah.8b", "Temurah.8a", "Kiddushin.21b", "Kiddushin.22a", "Nazir.24a", "Nazir.24b", "Temurah.7a", "Temurah.7b", "Arakhin.34a", "Kiddushin.20a", "Arakhin.33a", "Arakhin.33b", "Nazir.23a", "Nazir.23b", "Kiddushin.19b", "Temurah.6a", "Temurah.6b", "Kiddushin.19a"].includes(requested)||!Object.hasOwn(titles,key)||!/[ab]$/.test(requested)){
  document.documentElement.lang='fr'
  document.title='Page expirée · ש״ס'
  const notice=document.createElement('p'),home=document.createElement('a')
@@ -32,7 +32,7 @@ if(!standard){
  for(const el of [$('#edition').parentNode,$('.import'),$('#info'),$('#pdf'),$('#dafyomi'),$('a[href*="archive.org"]')])el.style.display='none'
 }
 const nav=$('#other')
-for(const [id,part] of [["Kiddushin.21", "b"], ["Kiddushin.22", "a"], ["Nazir.24", "a"], ["Nazir.24", "b"], ["Temurah.7", "a"], ["Temurah.7", "b"], ["Arakhin.34", "a"], ["Kiddushin.20", "a"], ["Arakhin.33", "a"], ["Arakhin.33", "b"], ["Nazir.23", "a"], ["Nazir.23", "b"], ["Kiddushin.19", "b"], ["Temurah.6", "a"], ["Temurah.6", "b"], ["Kiddushin.19", "a"]]){
+for(const [id,part] of [["Kiddushin.22", "b"], ["Temurah.8", "b"], ["Temurah.8", "a"], ["Kiddushin.21", "b"], ["Kiddushin.22", "a"], ["Nazir.24", "a"], ["Nazir.24", "b"], ["Temurah.7", "a"], ["Temurah.7", "b"], ["Arakhin.34", "a"], ["Kiddushin.20", "a"], ["Arakhin.33", "a"], ["Arakhin.33", "b"], ["Nazir.23", "a"], ["Nazir.23", "b"], ["Kiddushin.19", "b"], ["Temurah.6", "a"], ["Temurah.6", "b"], ["Kiddushin.19", "a"]]){
  if(id===key)continue
  const link=document.createElement('a')
  link.dir='rtl'
