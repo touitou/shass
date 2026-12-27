@@ -59,7 +59,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     today = (datetime.date.fromisoformat(a.date) if a.date
              else datetime.datetime.now(ZoneInfo("America/Toronto")).date())
-    repo = Path(a.repo)
+    repo = Path(a.repo).resolve()
     for book, daf, sides in todays(today):
         stem = f"{book.lower()}{daf}"
         missing = [s for s in sides if not (repo / f"{stem}{s}.webp").exists()]
