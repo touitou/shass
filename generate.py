@@ -75,12 +75,6 @@ def suggest(words, refs, width, height):
 
 def prepare(q, recheck=False):
     volume, book, n, sides = parse(q)
-    if (book, n, sides) == ("Kiddushin", 18, "b") and not recheck:
-        print("https://touitou.github.io/shass/?daf=Kiddushin.18b")
-        return
-    if (book, n) == ("Nazir", 22) and not recheck:
-        print("https://touitou.github.io/shass/?daf=22" + sides[0])
-        return
     out = Path("staging") / book.replace(" ", "_") / str(n)
     out.mkdir(exist_ok=True, parents=True)
     if (book, n) == ("Nazir", 22):
