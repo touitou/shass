@@ -102,9 +102,14 @@ def render_page(book, daf, side, outdir):
     # (x1,45 au lieu de x1,35) pour éviter tout chevauchement en bas.
     def _scale_root(m):
         style = m.group(0)
-        repl = {"--daf-font-size-main": "16px",
+        # Jonathan, 27 déc : police plus grasse/grande sur le 8 que
+        # sur le 7, encore trop serré. Mesure encre : côtés 13,6 px
+        # CSS de hauteur contre 11,5-12,5 sur Temurah 7b. Tailles
+        # redescendues Guemara 16->15, côtés 10,34->9,6, interlignes
+        # inchangés ; encre latérale 12,6 px après, trait plus fin.
+        repl = {"--daf-font-size-main": "15px",
                 "--daf-line-height-main": "17px",
-                "--daf-font-size-side": "10.34px",
+                "--daf-font-size-side": "9.6px",
                 "--daf-line-height-side": "15px"}
         for k, v in repl.items():
             style = re.sub(re.escape(k) + r": [0-9.]+px", f"{k}: {v}", style)
